@@ -116,7 +116,7 @@ export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset 
       renderPay={() =>
         transfer ? (
           <>
-            <p style={instructionStyle()}>Transfiere este importe a esta dirección</p>
+            <p style={instructionStyle()}>Transferí este importe a esta dirección</p>
             <CopyablePayBox
               label="Moneda"
               value={transfer.crypto_asset}

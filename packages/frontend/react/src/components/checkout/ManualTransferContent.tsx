@@ -122,7 +122,7 @@ export function ManualTransferContent({ data, onChangeAsset }: ManualTransferCon
           color: 'var(--fluxis-color-fg, #0f172a)',
         }}
       >
-        Transfiere este importe a esta dirección
+        Transferí este importe a esta dirección
       </p>
 
       <CopyField label="Importe" value={data.crypto_amount} />
