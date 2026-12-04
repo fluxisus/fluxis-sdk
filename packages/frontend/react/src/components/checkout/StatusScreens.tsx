@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { CheckoutSession } from '../../types.js';
+import { tint } from '../../theme/css.js';
 
 const AUTO_REDIRECT_SECONDS = 12;
-const FLUXIS_GREEN = '#00d086';
+const SUCCESS = 'var(--fluxis-color-success, #00d086)';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const SPIN_KEYFRAMES = `@keyframes fluxis-checkout-spin { to { transform: rotate(360deg); } }`;
@@ -84,8 +85,8 @@ export function CompletedScreen({
           width: '4rem',
           height: '4rem',
           borderRadius: '50%',
-          background: 'rgba(0, 208, 134, 0.12)',
-          color: FLUXIS_GREEN,
+          background: tint(SUCCESS, 12),
+          color: SUCCESS,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -134,7 +135,7 @@ function ReceiptEmailForm() {
           width: '100%',
           boxSizing: 'border-box',
           padding: '0.75rem 0.875rem',
-          border: `1px solid ${showError ? '#dc2626' : 'var(--fluxis-color-border, #e2e8f0)'}`,
+          border: `1px solid ${showError ? 'var(--fluxis-color-danger, #dc2626)' : 'var(--fluxis-color-border, #e2e8f0)'}`,
           borderRadius: 'var(--fluxis-radius, 0.75rem)',
           background: 'var(--fluxis-color-bg, #ffffff)',
           color: 'var(--fluxis-color-fg, #0f172a)',
@@ -145,7 +146,7 @@ function ReceiptEmailForm() {
       {showError ? (
         <p
           id="fluxis-receipt-email-error"
-          style={{ margin: 0, fontSize: '0.75rem', color: '#dc2626', textAlign: 'center' }}
+          style={{ margin: 0, fontSize: '0.75rem', color: 'var(--fluxis-color-danger, #dc2626)', textAlign: 'center' }}
         >
           Ingresá un email válido
         </p>
@@ -184,8 +185,8 @@ function ReceiptEmailForm() {
             padding: '0.5rem 1rem',
             border: 'none',
             borderRadius: 'var(--fluxis-radius, 0.75rem)',
-            background: FLUXIS_GREEN,
-            color: '#ffffff',
+            background: SUCCESS,
+            color: 'var(--fluxis-color-on-success, #ffffff)',
             font: 'inherit',
             fontWeight: 600,
             fontSize: '0.875rem',
@@ -228,7 +229,7 @@ export function ExpiredScreen({
           width: '4rem',
           height: '4rem',
           borderRadius: '50%',
-          background: 'rgba(100, 116, 139, 0.1)',
+          background: tint('var(--fluxis-color-muted, #64748b)', 10),
           color: 'var(--fluxis-color-muted, #64748b)',
           display: 'flex',
           alignItems: 'center',

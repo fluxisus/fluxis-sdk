@@ -79,6 +79,16 @@ export interface FluxisTheme {
   buttonBg: string;
   buttonFg: string;
   buttonHoverBg: string;
+  /**
+   * Status colors. Optional: left out, each screen keeps the color it always had, which is not
+   * the same green or red everywhere. Set them when the theme changes `colorBg`, so "done",
+   * "running out of time" and "error" stay readable on it.
+   */
+  colorSuccess?: string;
+  /** Text and icons drawn on top of `colorSuccess`. */
+  colorOnSuccess?: string;
+  colorWarning?: string;
+  colorDanger?: string;
 }
 
 export type PartialFluxisTheme = Partial<FluxisTheme>;
