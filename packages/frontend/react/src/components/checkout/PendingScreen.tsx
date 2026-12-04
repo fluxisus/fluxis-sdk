@@ -13,6 +13,7 @@ import { ManualTransferSection } from './ManualTransferSection.js';
 import { ManualTransferContent } from './ManualTransferContent.js';
 import { AssetSelectionScreen } from './AssetSelectionScreen.js';
 import { EXPIRED_OVERLAY_FALLBACK_MS } from '../../utils/checkoutExpiry.js';
+import { tint } from '../../theme/css.js';
 
 interface DetailRowProps {
   label: string;
@@ -176,7 +177,7 @@ export function PendingScreen({
           <div
             style={{
               border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-              borderRadius: '0.75rem',
+              borderRadius: 'var(--fluxis-radius, 0.75rem)',
               padding: '0.875rem',
               background: 'var(--fluxis-color-bg, #ffffff)',
               display: 'inline-flex',
@@ -283,7 +284,7 @@ export function PendingScreen({
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(255,255,255,0.85)',
+            background: tint('var(--fluxis-color-bg, #ffffff)', 85),
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
