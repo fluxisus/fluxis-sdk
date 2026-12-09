@@ -47,7 +47,7 @@ export function SelectableCardList({ items, onSelect, disabled, pendingId }: Sel
               minHeight: '6.5rem',
               padding: '0.75rem 0.5rem',
               border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-              borderRadius: '0.75rem',
+              borderRadius: 'var(--fluxis-radius, 0.75rem)',
               background: 'var(--fluxis-color-bg, #ffffff)',
               cursor: isDisabled ? 'default' : 'pointer',
               opacity: isDisabled && !isPending ? 0.5 : 1,
