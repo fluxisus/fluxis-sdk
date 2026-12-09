@@ -11,7 +11,7 @@ interface StepIndicatorProps {
   activeStep: number;
 }
 
-const DONE_COLOR = '#10b981';
+const DONE_COLOR = 'var(--fluxis-color-success, #10b981)';
 const PENDING_COLOR = 'var(--fluxis-color-border, #e2e8f0)';
 
 function normalize(step: string | StepIndicatorItem): StepIndicatorItem {
@@ -39,7 +39,7 @@ export function StepIndicator({ steps, activeStep }: StepIndicatorProps) {
                 : filled
                   ? DONE_COLOR
                   : PENDING_COLOR,
-              color: filled ? '#fff' : 'var(--fluxis-color-muted, #64748b)',
+              color: filled ? 'var(--fluxis-color-on-success, #fff)' : 'var(--fluxis-color-muted, #64748b)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

@@ -264,6 +264,37 @@ Available CSS variables:
 - `--fluxis-qr-fg`, `--fluxis-qr-bg`
 - `--fluxis-button-bg`, `--fluxis-button-fg`, `--fluxis-button-hover-bg`
 
+Status colors are optional theme keys. Left out, each screen keeps its own green, amber or
+red. Set them when the theme changes `colorBg`, so they stay readable on it:
+
+| Theme key | CSS variable | Used for |
+|---|---|---|
+| `colorSuccess` | `--fluxis-color-success` | Completed payment, done steps, connected wallet |
+| `colorOnSuccess` | `--fluxis-color-on-success` | Text and icons on top of `colorSuccess` |
+| `colorWarning` | `--fluxis-color-warning` | Confirming badge, countdown under two minutes |
+| `colorDanger` | `--fluxis-color-danger` | Errors, countdown under one minute |
+
+```tsx
+<FluxisProvider
+  theme={{
+    colorBg: '#101828',
+    colorFg: '#f9fafb',
+    colorMuted: '#98a2b3',
+    colorBorder: '#344054',
+    colorPrimary: '#ff5500',
+    colorSuccess: '#ff5500',
+    colorOnSuccess: '#101828',
+    colorDanger: '#fca5a5',
+    radius: '4px',
+  }}
+>
+  {children}
+</FluxisProvider>
+```
+
+`radius` sizes every card, panel and button: inner corners are a fraction of it, so `0` gives
+a square widget. Wallet and token logos, network colors and the QR code keep their own colors.
+
 ## Hooks
 
 ### `usePaymentStatus`
