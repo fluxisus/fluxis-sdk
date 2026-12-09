@@ -1,0 +1,12 @@
+# .github/workflows/notify-review-request.yml
+name: "Notify: PR review requested"
+
+on:
+  pull_request:
+    types: [review_requested]
+
+jobs:
+  discord:
+    name: Notify reviewer on Discord
+    uses: fluxisus/.github/.github/workflows/discord-review-request.yml@main
+    secrets: inherit
