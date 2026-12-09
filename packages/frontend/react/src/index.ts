@@ -8,6 +8,10 @@ export { PayWithAppButton } from './components/PayWithAppButton.js';
 export { FluxisProvider } from './theme/FluxisProvider.js';
 export { CheckoutWidget } from './components/CheckoutWidget.js';
 export { HostedCheckoutWidget } from './hosted/HostedCheckoutWidget.js';
+export {
+  PaymentLinkPaidScreen,
+  PaymentLinkUnavailableScreen,
+} from './components/checkout/StatusScreens.js';
 export { DeeplinkQrCode } from './hosted/DeeplinkQrCode.js';
 export { WalletMethodTabs } from './hosted/WalletMethodTabs.js';
 export { OTHER_WALLETS_ID, FLUXIS_OPTION_ID } from './hosted/DefiWalletPanel.js';
@@ -58,6 +62,13 @@ export {
 } from './hosted/constants.js';
 export { svgToDataUri } from './utils/svgToDataUri.js';
 export { normalizeCompatibleApp, filterCompatibleApps } from './utils/compatibleApps.js';
+export {
+  PAYMENT_LINK_STATUS_FIELD,
+  PAYMENT_LINK_ALREADY_PAID_ERROR,
+  PAYMENT_LINK_UNAVAILABLE_ERROR,
+  readPaymentLinkStatus,
+  resolvePaymentLinkTerminal,
+} from './paymentLink.js';
 
 // Types
 export type {
@@ -84,6 +95,10 @@ export type {
   PaymentStatusBadgeProps,
   AmountDisplayProps,
 } from './types.js';
+export type {
+  PaymentLinkStatus,
+  PaymentLinkTerminal,
+} from './paymentLink.js';
 export type {
   WalletKind,
   WalletCatalogApp,

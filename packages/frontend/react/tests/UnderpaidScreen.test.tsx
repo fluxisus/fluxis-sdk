@@ -82,6 +82,44 @@ describe('UnderpaidScreen', () => {
   });
 });
 
+describe('UnderpaidScreen return link', () => {
+  it.each([
+    ['a javascript: URL', 'javascript:alert(1)'],
+    ['a relative path', '/order/1'],
+    ['a URL with credentials', 'https://user:pass@example.com/order/1'],
+  ])('renders no link for %s', (_name, returnUrl) => {
+    render(<UnderpaidScreen returnUrl={returnUrl} />);
+
+    expect(screen.getByText('Pago incompleto')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('keeps an already encoded return URL as it came', () => {
+    const encoded = 'https://example.com/order?name=Jos%C3%A9%20P%C3%A9rez&next=https%3A%2F%2Fexample.com%2Fok';
+    render(<UnderpaidScreen returnUrl={encoded} />);
+
+    expect(screen.getByRole('link', { name: 'Volver al comercio' })).toHaveAttribute('href', encoded);
+  });
+});
+
+describe('underpaid on a payment link that is closed', () => {
+  it.each(['paid', 'unavailable'] as const)(
+    'HostedCheckoutWidget keeps Pago incompleto when the link reads %s',
+    (linkStatus) => {
+      render(
+        <HostedCheckoutWidget
+          session={{ ...aSession(), link_status: linkStatus }}
+          checkoutUrl={CHECKOUT_URL}
+        />,
+      );
+
+      expect(screen.getByText('Pago incompleto')).toBeInTheDocument();
+      expect(screen.queryByText('Este link ya fue pagado')).not.toBeInTheDocument();
+      expect(screen.queryByText('Este link ya no está disponible')).not.toBeInTheDocument();
+    },
+  );
+});
+
 describe('checkout widgets route underpaid away from completed, expired, and pending', () => {
   it('HostedCheckoutWidget shows the underpaid screen, including after expiry', () => {
     render(

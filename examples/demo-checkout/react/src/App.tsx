@@ -1,6 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { CheckoutSession } from '@fluxisus/react';
-import { FluxisProvider, HostedCheckoutWidget } from '@fluxisus/react';
+import type { CheckoutSession, PaymentLinkStatus } from '@fluxisus/react';
+import {
+  FluxisProvider,
+  HostedCheckoutWidget,
+  PAYMENT_LINK_ALREADY_PAID_ERROR,
+  PAYMENT_LINK_STATUS_FIELD,
+  PAYMENT_LINK_UNAVAILABLE_ERROR,
+} from '@fluxisus/react';
 import { useHostedCheckoutWallet } from '@fluxisus/react-wallet';
 import { createPublicRpcBalanceFetcher } from '@fluxisus/wallet-core';
 import { createErc20Resolver } from './assetCatalog.js';
@@ -31,6 +37,8 @@ interface LogEntry {
 
 export function App() {
   const [status, setStatus] = useState<CheckoutSession['status']>('pending');
+  const [linkStatus, setLinkStatus] = useState<'' | PaymentLinkStatus>('');
+  const [paymentLinkError, setPaymentLinkError] = useState('');
   const [amount, setAmount] = useState('10.00');
   const [currency, setCurrency] = useState('USD');
   const [withManualTransfer, setWithManualTransfer] = useState(false);
@@ -107,15 +115,25 @@ export function App() {
     const nextSingleAssetOnly = overrides.singleAssetOnly ?? singleAssetOnly;
     setPayError(undefined);
     setLastTxHash(undefined);
-    setSession(
-      buildSession({
-        status,
-        amount,
-        currency,
-        withManualTransfer: nextWithManualTransfer,
-        singleAssetOnly: nextSingleAssetOnly,
-      }),
-    );
+    const next = buildSession({
+      status,
+      amount,
+      currency,
+      withManualTransfer: nextWithManualTransfer,
+      singleAssetOnly: nextSingleAssetOnly,
+    });
+    if (linkStatus) next[PAYMENT_LINK_STATUS_FIELD] = linkStatus;
+    setSession(next);
+  }
+
+  function applyLinkStatus(next: '' | PaymentLinkStatus) {
+    setLinkStatus(next);
+    setSession((prev) => {
+      const session = { ...prev };
+      if (next) session[PAYMENT_LINK_STATUS_FIELD] = next;
+      else delete session[PAYMENT_LINK_STATUS_FIELD];
+      return session;
+    });
   }
 
   function toggleWithManualTransfer(next: boolean) {
@@ -209,6 +227,28 @@ export function App() {
               <option value="completed">completed</option>
               <option value="underpaid">underpaid</option>
               <option value="expired">expired</option>
+            </select>
+          </label>
+
+          <label className="field">
+            <span>Payment link status</span>
+            <select
+              value={linkStatus}
+              onChange={(event) => applyLinkStatus(event.target.value as '' | PaymentLinkStatus)}
+            >
+              <option value="">omitted</option>
+              <option value="active">active</option>
+              <option value="paid">paid</option>
+              <option value="unavailable">unavailable</option>
+            </select>
+          </label>
+
+          <label className="field">
+            <span>Start checkout error</span>
+            <select value={paymentLinkError} onChange={(event) => setPaymentLinkError(event.target.value)}>
+              <option value="">none</option>
+              <option value={PAYMENT_LINK_ALREADY_PAID_ERROR}>{PAYMENT_LINK_ALREADY_PAID_ERROR}</option>
+              <option value={PAYMENT_LINK_UNAVAILABLE_ERROR}>{PAYMENT_LINK_UNAVAILABLE_ERROR}</option>
             </select>
           </label>
 
@@ -403,6 +443,7 @@ export function App() {
               }
               onLaunchExtension={useRealWallet ? realWallet.onLaunchExtension : handleLaunchExtension}
               onSelectAsset={handleSelectAsset}
+              paymentLinkError={paymentLinkError || undefined}
               onRetryExpired={allowRetry ? handleRetryExpired : undefined}
               isRetryingExpired={isRetrying}
               onPayWithWallet={
