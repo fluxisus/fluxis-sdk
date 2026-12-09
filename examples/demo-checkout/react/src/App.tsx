@@ -207,6 +207,7 @@ export function App() {
               <option value="selecting_asset">selecting_asset</option>
               <option value="confirming">confirming</option>
               <option value="completed">completed</option>
+              <option value="underpaid">underpaid</option>
               <option value="expired">expired</option>
             </select>
           </label>
