@@ -7,6 +7,24 @@ const AUTO_REDIRECT_SECONDS = 12;
 const SUCCESS = 'var(--fluxis-color-success, #00d086)';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Absolute http(s) URL with no embedded credentials, or undefined.
+ * `javascript:` and every other scheme are rejected. Callers write `encodeURI` of this
+ * string into the DOM so the navigated value cannot carry raw HTML meta-characters.
+ */
+function absoluteHttpUrl(value: string | undefined): string | undefined {
+  if (typeof value !== 'string' || value.length === 0) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+  if (parsed.username !== '' || parsed.password !== '') return undefined;
+  return parsed.href;
+}
+
 const SPIN_KEYFRAMES = `@keyframes fluxis-checkout-spin { to { transform: rotate(360deg); } }`;
 
 const mutedText: CSSProperties = {
@@ -51,9 +69,9 @@ export function ConfirmingScreen({
 /**
  * `returnUrl` is optional because core-api omits `return_url` entirely for a point of sale with
  * no configured one. Payment links in particular have no merchant page to go back to. An absolute
- * http(s) URL still auto-redirects after AUTO_REDIRECT_SECONDS. The countdown is no longer shown
- * because the completed UI now collects an email for the receipt. Any other value is ignored:
- * a `javascript:` URL would run as script.
+ * http(s) URL with no credentials still auto-redirects after AUTO_REDIRECT_SECONDS. The countdown
+ * is no longer shown because the completed UI now collects an email for the receipt. Any other
+ * value is ignored: a `javascript:` URL would run as script.
  */
 export function CompletedScreen({
   returnUrl,
@@ -65,27 +83,18 @@ export function CompletedScreen({
   className?: string;
   style?: CSSProperties;
 }) {
+  const destination = absoluteHttpUrl(returnUrl);
   const [secondsLeft, setSecondsLeft] = useState(AUTO_REDIRECT_SECONDS);
 
   useEffect(() => {
-    if (typeof returnUrl !== 'string') return;
-
+    if (!destination) return;
     if (secondsLeft <= 0) {
-      if (returnUrl.startsWith('https://')) {
-        window.location.href = returnUrl;
-        return;
-      }
-      if (returnUrl.startsWith('http://')) {
-        window.location.href = returnUrl;
-      }
+      window.location.href = encodeURI(destination);
       return;
     }
-
-    if (!returnUrl.startsWith('https://') && !returnUrl.startsWith('http://')) return;
-
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(timer);
-  }, [secondsLeft, returnUrl]);
+  }, [destination, secondsLeft]);
 
   return (
     <div className={className} style={style}>
@@ -226,29 +235,17 @@ const merchantReturnLinkStyle: CSSProperties = {
 };
 
 /**
- * Renders "Volver al comercio" only for an absolute http(s) URL. The scheme is checked on the
- * branch that sets `href`, so a `javascript:` (or any other) return URL cannot run as script.
+ * Renders "Volver al comercio" only for an absolute http(s) URL with no credentials.
+ * `encodeURI` is what gets written to `href`, so a `javascript:` URL cannot run as script.
  */
 function MerchantReturnLink({ returnUrl }: { returnUrl?: string }) {
-  if (typeof returnUrl !== 'string') return null;
-
-  if (returnUrl.startsWith('https://')) {
-    return (
-      <a href={returnUrl} style={merchantReturnLinkStyle}>
-        Volver al comercio
-      </a>
-    );
-  }
-
-  if (returnUrl.startsWith('http://')) {
-    return (
-      <a href={returnUrl} style={merchantReturnLinkStyle}>
-        Volver al comercio
-      </a>
-    );
-  }
-
-  return null;
+  const href = absoluteHttpUrl(returnUrl);
+  if (!href) return null;
+  return (
+    <a href={encodeURI(href)} style={merchantReturnLinkStyle}>
+      Volver al comercio
+    </a>
+  );
 }
 
 /**

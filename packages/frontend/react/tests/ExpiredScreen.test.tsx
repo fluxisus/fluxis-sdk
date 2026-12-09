@@ -52,6 +52,12 @@ describe('ExpiredScreen', () => {
     expect(screen.queryByRole('link', { name: 'Volver al comercio' })).not.toBeInTheDocument();
   });
 
+  it('ignores a return URL that embeds credentials', () => {
+    render(<ExpiredScreen returnUrl="https://user:pass@example.com/back" />);
+
+    expect(screen.queryByRole('link', { name: 'Volver al comercio' })).not.toBeInTheDocument();
+  });
+
   it('disables the button while a retry is in flight', () => {
     render(<ExpiredScreen onRetry={vi.fn()} isRetrying />);
 
