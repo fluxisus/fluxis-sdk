@@ -17,7 +17,7 @@ import type { CheckoutSession } from '../src/types.js';
 
 const CHECKOUT_URL = 'https://checkout.stgfluxis.us/checkout/pay/abc';
 const RETURN_URL = 'https://example.com/order/1';
-const BODY = 'Si tienes dudas, contacta al comercio.';
+const BODY = 'Si tenés dudas, contactá al comercio.';
 const PAID_TITLE = 'Este link ya fue pagado';
 const UNAVAILABLE_TITLE = 'Este link ya no está disponible';
 
@@ -77,6 +77,31 @@ describe('payment link field and error contract', () => {
       }),
     ).toBe('unavailable');
   });
+
+  it.each(['confirming', 'completed', 'underpaid'])(
+    'leaves a session that already sent a payment (%s) on its own screen',
+    (sessionStatus) => {
+      expect(resolvePaymentLinkTerminal({ linkStatus: 'paid', sessionStatus })).toBeNull();
+      expect(resolvePaymentLinkTerminal({ linkStatus: 'unavailable', sessionStatus })).toBeNull();
+    },
+  );
+
+  it.each(['pending', 'selecting_asset', 'expired'])(
+    'closes the link for a session with no payment of its own (%s)',
+    (sessionStatus) => {
+      expect(resolvePaymentLinkTerminal({ linkStatus: 'paid', sessionStatus })).toBe('paid');
+      expect(resolvePaymentLinkTerminal({ linkStatus: 'unavailable', sessionStatus })).toBe('unavailable');
+    },
+  );
+
+  it('lets a start error replace the screen of a session that already paid', () => {
+    expect(
+      resolvePaymentLinkTerminal({
+        errorCode: PAYMENT_LINK_ALREADY_PAID_ERROR,
+        sessionStatus: 'completed',
+      }),
+    ).toBe('paid');
+  });
 });
 
 describe.each([
@@ -125,6 +150,13 @@ describe.each([
 
     expect(window.location.href).toBe('');
     expect(screen.getByRole('link', { name: 'Volver al comercio' })).toBeInTheDocument();
+  });
+
+  it('does not encode an already encoded return URL a second time', () => {
+    const encoded = 'https://example.com/order/1?name=Jos%C3%A9%20P%C3%A9rez&next=https%3A%2F%2Fexample.com%2Fok';
+    render(<Screen returnUrl={encoded} />);
+
+    expect(screen.getByRole('link', { name: 'Volver al comercio' })).toHaveAttribute('href', encoded);
   });
 
   it('omits the return link when there is no return URL', async () => {
@@ -274,25 +306,42 @@ describe('HostedCheckoutWidget payment link terminals', () => {
     expect(screen.getByText('Ya detectamos tu pago, espera un momento por favor')).toBeInTheDocument();
   });
 
-  it('replaces confirming and completed when the link itself is paid', () => {
-    const { rerender } = render(
+  it.each(['paid', 'unavailable'] as const)(
+    'keeps the shopper who just paid on confirming and completed when the link is %s',
+    (linkStatus) => {
+      const { rerender } = render(
+        <HostedCheckoutWidget
+          session={aSession({ [PAYMENT_LINK_STATUS_FIELD]: linkStatus, status: 'confirming' })}
+          checkoutUrl={CHECKOUT_URL}
+        />,
+      );
+
+      expect(screen.getByText('Ya detectamos tu pago, espera un momento por favor')).toBeInTheDocument();
+      expect(screen.queryByText(PAID_TITLE)).not.toBeInTheDocument();
+      expect(screen.queryByText(UNAVAILABLE_TITLE)).not.toBeInTheDocument();
+
+      rerender(
+        <HostedCheckoutWidget
+          session={aSession({ [PAYMENT_LINK_STATUS_FIELD]: linkStatus, status: 'completed' })}
+          checkoutUrl={CHECKOUT_URL}
+        />,
+      );
+
+      expect(screen.getByText('¡Pago completado!')).toBeInTheDocument();
+      expect(screen.queryByText(PAID_TITLE)).not.toBeInTheDocument();
+      expect(screen.queryByText(UNAVAILABLE_TITLE)).not.toBeInTheDocument();
+    },
+  );
+
+  it('still closes the link over an expired attempt of this session', () => {
+    render(
       <HostedCheckoutWidget
-        session={aSession({ [PAYMENT_LINK_STATUS_FIELD]: 'paid', status: 'confirming' })}
+        session={aSession({ [PAYMENT_LINK_STATUS_FIELD]: 'paid', status: 'expired' })}
         checkoutUrl={CHECKOUT_URL}
       />,
     );
 
     expect(screen.getByText(PAID_TITLE)).toBeInTheDocument();
-    expect(screen.queryByText('Ya detectamos tu pago, espera un momento por favor')).not.toBeInTheDocument();
-
-    rerender(
-      <HostedCheckoutWidget
-        session={aSession({ [PAYMENT_LINK_STATUS_FIELD]: 'paid', status: 'completed' })}
-        checkoutUrl={CHECKOUT_URL}
-      />,
-    );
-
-    expect(screen.getByText(PAID_TITLE)).toBeInTheDocument();
-    expect(screen.queryByText('¡Pago completado!')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pago vencido')).not.toBeInTheDocument();
   });
 });

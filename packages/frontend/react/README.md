@@ -145,12 +145,17 @@ renames the field. Do not look the key up anywhere else.
 | `link_status: 'unavailable'`, or start error `payment_link_unavailable` | `PaymentLinkUnavailableScreen`. Title "Este link ya no está disponible" |
 | `active`, omitted, or any other error | Same screens as today |
 
-Both terminal screens use the body "Si tienes dudas, contacta al comercio." and show
+Both terminal screens use the body "Si tenés dudas, contactá al comercio." and show
 "Volver al comercio" only when `return_url` parses as an absolute `http:` or `https:` URL
 with no username or password. An empty string, another scheme, or embedded credentials are
 treated as no return URL. They do not redirect on their own. The completed screen's
 auto-redirect follows the same rule.
-A terminal link replaces every other screen, including confirming, completed, and expired.
+A terminal link replaces the payment form and the expired screen. It does not replace the
+screen of a session that already sent a payment: core-api reports `link_status: 'paid'` from
+the moment a payment is detected, so the shopper who just paid receives it together with
+their own `confirming`, `completed` or `underpaid` status and keeps that screen. "Este link ya
+fue pagado" is for everyone else. The same holds for `unavailable`. A start error is not
+subject to this rule: it replaces every screen.
 
 Pass a start failure on the widget when a session (and its return URL) is already in hand:
 
@@ -184,11 +189,10 @@ if (terminal === 'unavailable') return <PaymentLinkUnavailableScreen returnUrl={
 ```
 
 checkout-web keeps its own completed view and does not mount `HostedCheckoutWidget` when
-`session.status === 'completed'`. Leave that branch in place for the shopper who just paid.
-Forward `link_status` on the session object for every other status. If the in-progress attempt
-should keep showing confirming or completed inside the widget, leave `link_status` as `active`
-until that attempt is done. `link_status: 'paid'` on a session passed to the widget replaces
-those screens.
+`session.status === 'completed'`. Forward `link_status` on the session object as core-api
+sends it, for every status: the widget decides between the shopper's own result and the
+terminal screen. A host that draws a screen itself applies the same rule by passing
+`sessionStatus` to `resolvePaymentLinkTerminal`.
 
 ### `CountdownTimer`
 

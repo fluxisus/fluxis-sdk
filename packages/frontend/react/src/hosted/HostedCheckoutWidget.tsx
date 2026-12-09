@@ -67,10 +67,12 @@ export function HostedCheckoutWidget({
 
   // Checked before every status screen, including the expiry overlay. A link that is already
   // paid or no longer available must not fall through to the payment form or to "Pago vencido".
-  // `active` and a missing field leave the routing below unchanged.
+  // A session that already sent a payment keeps its own screen. `active` and a missing field
+  // leave the routing below unchanged.
   const linkTerminal = resolvePaymentLinkTerminal({
     linkStatus: readPaymentLinkStatus(session),
     errorCode: paymentLinkError,
+    sessionStatus: session.status,
   });
 
   if (linkTerminal === 'paid') {
