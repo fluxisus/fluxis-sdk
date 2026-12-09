@@ -38,7 +38,7 @@ Open http://localhost:5174
 ## What to try
 
 - Toggle **status** to see `HostedCheckoutWidget`'s status-routed screens (`pending`,
-  `selecting_asset`, `confirming`, `completed`, `expired`).
+  `selecting_asset`, `confirming`, `completed`, `underpaid`, `expired`).
 - Toggle **session already has manual_transfer** to check that the flow starts directly on the
   "pay" step instead of the token picker.
 - Toggle **only one asset available** to check the token/network re-selection guards.

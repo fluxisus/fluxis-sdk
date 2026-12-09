@@ -6,6 +6,7 @@ import {
   ConfirmingScreen,
   CompletedScreen,
   ExpiredScreen,
+  UnderpaidScreen,
 } from './checkout/StatusScreens.js';
 import { useServerTimeOffset } from '../hooks/useServerTimeOffset.js';
 import { isCheckoutSessionPastExpiry } from '../utils/checkoutExpiry.js';
@@ -50,6 +51,18 @@ export function CheckoutWidget({
 
   if (session.status === 'completed') {
     return <CompletedScreen session={session} returnUrl={session.return_url} className={className} style={mergedStyle} />;
+  }
+
+  // Same priority as the hosted widget: underpaid wins over the client expiry overlay.
+  if (session.status === 'underpaid') {
+    return (
+      <UnderpaidScreen
+        session={session}
+        returnUrl={session.return_url}
+        className={className}
+        style={mergedStyle}
+      />
+    );
   }
 
   if (session.status === 'expired' || forceExpired) {

@@ -5,6 +5,7 @@ import { tint } from '../../theme/css.js';
 
 const AUTO_REDIRECT_SECONDS = 12;
 const SUCCESS = 'var(--fluxis-color-success, #00d086)';
+const WARNING = 'var(--fluxis-color-warning, #f59e0b)';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const SPIN_KEYFRAMES = `@keyframes fluxis-checkout-spin { to { transform: rotate(360deg); } }`;
@@ -196,6 +197,71 @@ function ReceiptEmailForm() {
           Enviar
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Terminal screen for a transfer that arrived short of the amount, including when it does not
+ * cover the developer fee. The shopper is told the payment was detected, it is under review, and
+ * the merchant was already notified. A return link renders only when `returnUrl` is set. There is
+ * no countdown and no automatic redirect.
+ */
+export function UnderpaidScreen({
+  returnUrl,
+  className,
+  style,
+}: {
+  session?: CheckoutSession;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const hasReturnUrl = typeof returnUrl === 'string' && returnUrl.length > 0;
+
+  return (
+    <div className={className} style={style}>
+      <div
+        aria-hidden="true"
+        style={{
+          width: '4rem',
+          height: '4rem',
+          borderRadius: '50%',
+          background: tint(WARNING, 12),
+          color: WARNING,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '1.75rem',
+          fontWeight: 700,
+        }}
+      >
+        !
+      </div>
+      <p style={{ margin: 0, fontWeight: 600, fontSize: '1.125rem' }}>Pago incompleto</p>
+      <p style={mutedText}>
+        Detectamos tu pago. Está en revisión y el comercio ya fue notificado.
+      </p>
+
+      {hasReturnUrl && (
+        <a
+          href={returnUrl}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            padding: '0.75rem 1.5rem',
+            border: '1px solid var(--fluxis-color-border, #e2e8f0)',
+            color: 'var(--fluxis-color-fg, #0f172a)',
+            borderRadius: 'var(--fluxis-radius, 0.75rem)',
+            font: 'inherit',
+            fontWeight: 600,
+            fontSize: '0.875rem',
+            textDecoration: 'none',
+          }}
+        >
+          Volver al comercio
+        </a>
+      )}
     </div>
   );
 }
