@@ -5,12 +5,24 @@ import { tint } from '../../theme/css.js';
 
 const AUTO_REDIRECT_SECONDS = 12;
 const SUCCESS = 'var(--fluxis-color-success, #00d086)';
+const WARNING = 'var(--fluxis-color-warning, #f59e0b)';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Absolute http(s) URL with no embedded credentials, or undefined.
- * `javascript:` and every other scheme are rejected. Callers write `encodeURI` of this
- * string into the DOM so the navigated value cannot carry raw HTML meta-characters.
+ * `encodeURI` keeps raw HTML meta-characters out of the value written to the DOM. A parsed
+ * `URL.href` is already percent-encoded, so on its own it would encode every `%` a second time
+ * and send the shopper to a different address (`?name=Jos%C3%A9` → `?name=Jos%25C3%25A9`).
+ * Every `%25` in its output came from a `%` of the input, so turning them back undoes exactly
+ * that. The brackets of an IPv6 host are turned back too, and before the `%`: afterwards an
+ * escaped bracket of the input (`%255B` at this point) would look like one escaped here.
+ */
+function encodeParsedHref(href: string): string {
+  return encodeURI(href).replace(/%5B/g, '[').replace(/%5D/g, ']').replace(/%25/g, '%');
+}
+
+/**
+ * Absolute http(s) URL with no embedded credentials, ready to write into `href` or
+ * `location.href`, or undefined. `javascript:` and every other scheme are rejected.
  */
 function absoluteHttpUrl(value: string | undefined): string | undefined {
   if (typeof value !== 'string' || value.length === 0) return undefined;
@@ -22,7 +34,7 @@ function absoluteHttpUrl(value: string | undefined): string | undefined {
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
   if (parsed.username !== '' || parsed.password !== '') return undefined;
-  return parsed.href;
+  return encodeParsedHref(parsed.href);
 }
 
 const SPIN_KEYFRAMES = `@keyframes fluxis-checkout-spin { to { transform: rotate(360deg); } }`;
@@ -89,7 +101,7 @@ export function CompletedScreen({
   useEffect(() => {
     if (!destination) return;
     if (secondsLeft <= 0) {
-      window.location.href = encodeURI(destination);
+      window.location.href = destination;
       return;
     }
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
@@ -219,7 +231,7 @@ function ReceiptEmailForm() {
   );
 }
 
-const LINK_TERMINAL_BODY = 'Si tienes dudas, contacta al comercio.';
+const LINK_TERMINAL_BODY = 'Si tenés dudas, contactá al comercio.';
 
 const merchantReturnLinkStyle: CSSProperties = {
   display: 'inline-flex',
@@ -236,13 +248,13 @@ const merchantReturnLinkStyle: CSSProperties = {
 
 /**
  * Renders "Volver al comercio" only for an absolute http(s) URL with no credentials.
- * `encodeURI` is what gets written to `href`, so a `javascript:` URL cannot run as script.
+ * A `javascript:` URL never reaches `href`.
  */
 function MerchantReturnLink({ returnUrl }: { returnUrl?: string }) {
   const href = absoluteHttpUrl(returnUrl);
   if (!href) return null;
   return (
-    <a href={encodeURI(href)} style={merchantReturnLinkStyle}>
+    <a href={href} style={merchantReturnLinkStyle}>
       Volver al comercio
     </a>
   );
@@ -292,7 +304,7 @@ function PaymentLinkTerminalLayout({
 
 /**
  * Terminal screen for a single-use payment link that already took its payment.
- * Neutral Spanish. No automatic redirect.
+ * No automatic redirect.
  */
 export function PaymentLinkPaidScreen({
   returnUrl,
@@ -337,6 +349,51 @@ export function PaymentLinkUnavailableScreen({
       className={className}
       style={style}
     />
+  );
+}
+
+/**
+ * Terminal screen for a transfer that arrived short of the amount, including when it does not
+ * cover the developer fee. The shopper is told the payment was detected, it is under review, and
+ * the merchant was already notified. The return link renders only for an absolute http(s) URL,
+ * like on the payment link screens. There is no countdown and no automatic redirect.
+ */
+export function UnderpaidScreen({
+  returnUrl,
+  className,
+  style,
+}: {
+  session?: CheckoutSession;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <div className={className} style={style}>
+      <div
+        aria-hidden="true"
+        style={{
+          width: '4rem',
+          height: '4rem',
+          borderRadius: '50%',
+          background: tint(WARNING, 12),
+          color: WARNING,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '1.75rem',
+          fontWeight: 700,
+        }}
+      >
+        !
+      </div>
+      <p style={{ margin: 0, fontWeight: 600, fontSize: '1.125rem' }}>Pago incompleto</p>
+      <p style={mutedText}>
+        Detectamos tu pago. Está en revisión y el comercio ya fue notificado.
+      </p>
+
+      <MerchantReturnLink returnUrl={returnUrl} />
+    </div>
   );
 }
 

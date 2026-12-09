@@ -61,8 +61,8 @@ export interface HostedCheckoutWidgetProps extends CheckoutWidgetProps {
   isLoadingWalletBalances?: boolean;
   /**
    * Domain error from starting a checkout, when the host already has a session to render
-   * (so `return_url` is still available). `payment_link_already_paid` and
-   * `payment_link_unavailable` replace the payment UI. Any other code is ignored.
+   * (so `return_url` is still available). `PL0007` and
+   * `PL0008` replace the payment UI. Any other code is ignored.
    * When the start fails before a session exists, render `PaymentLinkPaidScreen` or
    * `PaymentLinkUnavailableScreen` directly instead of mounting this widget.
    */

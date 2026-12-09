@@ -77,6 +77,32 @@ describe('CompletedScreen', () => {
 
       expect(window.location.href).toBe('http://127.0.0.1:3000/done');
     });
+
+    it('does not encode an already encoded return URL a second time', async () => {
+      const encoded =
+        'https://example.com/reserva?nombre=Jos%C3%A9%20P%C3%A9rez&next=https%3A%2F%2Fexample.com%2Fok&off=100%25';
+      render(<CompletedScreen returnUrl={encoded} />);
+
+      await advanceSeconds(12);
+
+      expect(window.location.href).toBe(encoded);
+    });
+
+    it('encodes accents and spaces of a raw return URL once', async () => {
+      render(<CompletedScreen returnUrl="https://example.com/reserva?nombre=José Pérez" />);
+
+      await advanceSeconds(12);
+
+      expect(window.location.href).toBe('https://example.com/reserva?nombre=Jos%C3%A9%20P%C3%A9rez');
+    });
+
+    it('keeps the brackets of an IPv6 host', async () => {
+      render(<CompletedScreen returnUrl="http://[::1]:3000/done" />);
+
+      await advanceSeconds(12);
+
+      expect(window.location.href).toBe('http://[::1]:3000/done');
+    });
   });
 
   describe('without a return URL', () => {

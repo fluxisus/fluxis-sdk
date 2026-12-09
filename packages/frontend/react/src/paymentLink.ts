@@ -1,7 +1,6 @@
 /**
  * JSON key for the single-use payment link state, on both the public payment link and the
- * checkout session. core-api is still settling the name. Change this constant to follow a rename.
- * Nothing else should spell the key out.
+ * checkout session. Nothing else should spell the key out.
  */
 export const PAYMENT_LINK_STATUS_FIELD = 'link_status' as const;
 
@@ -9,13 +8,16 @@ export const PAYMENT_LINK_STATUS_FIELD = 'link_status' as const;
 export type PaymentLinkStatus = 'active' | 'paid' | 'unavailable';
 
 /**
- * Domain error when starting a checkout for a link that already took its one payment.
- * core-api answers HTTP 409.
+ * core-api error code when starting a checkout for a link that already took its one payment.
+ * It answers HTTP 409.
  */
-export const PAYMENT_LINK_ALREADY_PAID_ERROR = 'payment_link_already_paid';
+export const PAYMENT_LINK_ALREADY_PAID_ERROR = 'PL0007';
 
-/** Domain error when starting a checkout for a link that was deleted or disabled. */
-export const PAYMENT_LINK_UNAVAILABLE_ERROR = 'payment_link_unavailable';
+/**
+ * core-api error code when starting a checkout, or choosing a token, for a link that was
+ * deleted or disabled. It answers HTTP 410.
+ */
+export const PAYMENT_LINK_UNAVAILABLE_ERROR = 'PL0008';
 
 export type PaymentLinkTerminal = 'paid' | 'unavailable';
 
@@ -38,17 +40,31 @@ export function readPaymentLinkStatus(
 }
 
 /**
+ * Session statuses that mean this session already sent a payment. core-api reports
+ * `link_status: 'paid'` from the moment that payment is detected, so the shopper who just paid
+ * gets both facts at once and must keep seeing their own result.
+ */
+const OWN_PAYMENT_STATUSES: readonly string[] = ['confirming', 'completed', 'underpaid'];
+
+/**
  * Which terminal screen to show, if any.
  * A start-checkout error wins over `link_status`, because it is the newer fact: the link can
  * have been `active` when the page loaded and paid or disabled before the shopper started.
+ * `link_status` does not replace the screen of a session that already sent a payment
+ * (`sessionStatus` confirming, completed or underpaid): "ya fue pagado" is for everyone else,
+ * and that session has no deposit address left to hide.
  * `active`, a missing field, and any other error leave the checkout on its current screens.
  */
 export function resolvePaymentLinkTerminal(input: {
   linkStatus?: string | null;
   errorCode?: string | null;
+  sessionStatus?: string | null;
 }): PaymentLinkTerminal | null {
   if (input.errorCode === PAYMENT_LINK_ALREADY_PAID_ERROR) return 'paid';
   if (input.errorCode === PAYMENT_LINK_UNAVAILABLE_ERROR) return 'unavailable';
-  if (input.linkStatus === 'paid' || input.linkStatus === 'unavailable') return input.linkStatus;
-  return null;
+  if (input.linkStatus !== 'paid' && input.linkStatus !== 'unavailable') return null;
+  if (typeof input.sessionStatus === 'string' && OWN_PAYMENT_STATUSES.includes(input.sessionStatus)) {
+    return null;
+  }
+  return input.linkStatus;
 }
