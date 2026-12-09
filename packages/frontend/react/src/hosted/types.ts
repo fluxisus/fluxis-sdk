@@ -59,4 +59,12 @@ export interface HostedCheckoutWidgetProps extends CheckoutWidgetProps {
    * either the picker or an auto-selection, since an empty array is otherwise indistinguishable
    * from "no balances at all, let the shopper choose". */
   isLoadingWalletBalances?: boolean;
+  /**
+   * Domain error from starting a checkout, when the host already has a session to render
+   * (so `return_url` is still available). `payment_link_already_paid` and
+   * `payment_link_unavailable` replace the payment UI. Any other code is ignored.
+   * When the start fails before a session exists, render `PaymentLinkPaidScreen` or
+   * `PaymentLinkUnavailableScreen` directly instead of mounting this widget.
+   */
+  paymentLinkError?: string;
 }

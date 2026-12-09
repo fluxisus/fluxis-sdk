@@ -200,6 +200,123 @@ function ReceiptEmailForm() {
   );
 }
 
+const LINK_TERMINAL_BODY = 'Si tienes dudas, contacta al comercio.';
+
+function hasMerchantReturnUrl(returnUrl?: string): returnUrl is string {
+  return typeof returnUrl === 'string' && returnUrl.length > 0;
+}
+
+const merchantReturnLinkStyle: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '0.75rem 1.5rem',
+  border: '1px solid var(--fluxis-color-border, #e2e8f0)',
+  color: 'var(--fluxis-color-fg, #0f172a)',
+  borderRadius: 'var(--fluxis-radius, 0.75rem)',
+  font: 'inherit',
+  fontWeight: 600,
+  fontSize: '0.875rem',
+  textDecoration: 'none',
+};
+
+/**
+ * Shared layout for a single-use link the shopper can no longer pay. The return link renders
+ * only when `returnUrl` is set. There is no countdown and no automatic redirect.
+ */
+function PaymentLinkTerminalLayout({
+  title,
+  mark,
+  returnUrl,
+  className,
+  style,
+}: {
+  title: string;
+  mark: string;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const showReturn = hasMerchantReturnUrl(returnUrl);
+
+  return (
+    <div className={className} style={style}>
+      <div
+        aria-hidden="true"
+        style={{
+          width: '4rem',
+          height: '4rem',
+          borderRadius: '50%',
+          background: tint('var(--fluxis-color-muted, #64748b)', 10),
+          color: 'var(--fluxis-color-muted, #64748b)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '1.75rem',
+        }}
+      >
+        {mark}
+      </div>
+      <p style={{ margin: 0, fontWeight: 600, fontSize: '1.125rem' }}>{title}</p>
+      <p style={mutedText}>{LINK_TERMINAL_BODY}</p>
+      {showReturn && (
+        <a href={returnUrl} style={merchantReturnLinkStyle}>
+          Volver al comercio
+        </a>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Terminal screen for a single-use payment link that already took its payment.
+ * Neutral Spanish. No automatic redirect.
+ */
+export function PaymentLinkPaidScreen({
+  returnUrl,
+  className,
+  style,
+}: {
+  session?: CheckoutSession;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <PaymentLinkTerminalLayout
+      title="Este link ya fue pagado"
+      mark="✓"
+      returnUrl={returnUrl}
+      className={className}
+      style={style}
+    />
+  );
+}
+
+/**
+ * Terminal screen for a single-use payment link that was deleted or disabled.
+ * Same body and return-link rules as {@link PaymentLinkPaidScreen}.
+ */
+export function PaymentLinkUnavailableScreen({
+  returnUrl,
+  className,
+  style,
+}: {
+  session?: CheckoutSession;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <PaymentLinkTerminalLayout
+      title="Este link ya no está disponible"
+      mark="×"
+      returnUrl={returnUrl}
+      className={className}
+      style={style}
+    />
+  );
+}
+
 /**
  * `onRetry` is injected rather than defaulting to a page reload. Reloading only re-reads the same
  * expired payment request, so the shopper sees the identical screen and nothing appears to happen.

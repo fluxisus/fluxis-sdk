@@ -133,6 +133,60 @@ All-in-one hosted checkout UI. Renders the correct screen based on `session.stat
 | `className` | `string` | — | Wrapper class |
 | `style` | `CSSProperties` | — | Wrapper style |
 
+### Single-use payment links (`HostedCheckoutWidget`)
+
+`HostedCheckoutWidget` reads `link_status` on `CheckoutSession` (`active`, `paid`, `unavailable`).
+The JSON key is `PAYMENT_LINK_STATUS_FIELD` (`'link_status'`). Change that constant if core-api
+renames the field. Do not look the key up anywhere else.
+
+| Signal | Screen |
+|--------|--------|
+| `link_status: 'paid'`, or start error `payment_link_already_paid` | `PaymentLinkPaidScreen`. Title "Este link ya fue pagado" |
+| `link_status: 'unavailable'`, or start error `payment_link_unavailable` | `PaymentLinkUnavailableScreen`. Title "Este link ya no está disponible" |
+| `active`, omitted, or any other error | Same screens as today |
+
+Both terminal screens use the body "Si tienes dudas, contacta al comercio." and show
+"Volver al comercio" only when `return_url` is set. They do not redirect on their own.
+A terminal link replaces every other screen, including confirming, completed, and expired.
+
+Pass a start failure on the widget when a session (and its return URL) is already in hand:
+
+```tsx
+<HostedCheckoutWidget
+  session={session}
+  checkoutUrl={window.location.href}
+  paymentLinkError={errorCode}
+/>
+```
+
+`payment_link_already_paid` is HTTP 409 from starting a checkout. `payment_link_unavailable`
+is the deleted or disabled link. The constants are `PAYMENT_LINK_ALREADY_PAID_ERROR` and
+`PAYMENT_LINK_UNAVAILABLE_ERROR`.
+
+When the start fails before any session exists, render the screen directly. `resolvePaymentLinkTerminal`
+picks which one. `readPaymentLinkStatus` reads the field from a payment-link payload that is not a
+session yet.
+
+```tsx
+import {
+  PaymentLinkPaidScreen,
+  PaymentLinkUnavailableScreen,
+  resolvePaymentLinkTerminal,
+} from '@fluxisus/react';
+
+const terminal = resolvePaymentLinkTerminal({ linkStatus, errorCode });
+
+if (terminal === 'paid') return <PaymentLinkPaidScreen returnUrl={returnUrl} />;
+if (terminal === 'unavailable') return <PaymentLinkUnavailableScreen returnUrl={returnUrl} />;
+```
+
+checkout-web keeps its own completed view and does not mount `HostedCheckoutWidget` when
+`session.status === 'completed'`. Leave that branch in place for the shopper who just paid.
+Forward `link_status` on the session object for every other status. If the in-progress attempt
+should keep showing confirming or completed inside the widget, leave `link_status` as `active`
+until that attempt is done. `link_status: 'paid'` on a session passed to the widget replaces
+those screens.
+
 ### `CountdownTimer`
 
 Counts down in real time to a payment expiration timestamp. Changes color to amber at ≤ 2 min and red at ≤ 1 min. Calls `onExpire` exactly once at zero.

@@ -4,8 +4,11 @@ import {
   ConfirmingScreen,
   CompletedScreen,
   ExpiredScreen,
+  PaymentLinkPaidScreen,
+  PaymentLinkUnavailableScreen,
 } from '../components/checkout/StatusScreens.js';
 import { useServerTimeOffset } from '../hooks/useServerTimeOffset.js';
+import { readPaymentLinkStatus, resolvePaymentLinkTerminal } from '../paymentLink.js';
 import { isCheckoutSessionPastExpiry } from '../utils/checkoutExpiry.js';
 import { HostedPendingScreen } from './HostedPendingScreen.js';
 import type { HostedCheckoutWidgetProps } from './types.js';
@@ -46,6 +49,7 @@ export function HostedCheckoutWidget({
   onDisconnectWallet,
   walletBalances,
   isLoadingWalletBalances,
+  paymentLinkError,
   className,
   style,
 }: HostedCheckoutWidgetProps) {
@@ -60,6 +64,36 @@ export function HostedCheckoutWidget({
       setForceExpired(true);
     }
   }, [session.expires_at, offsetMs]);
+
+  // Checked before every status screen, including the expiry overlay. A link that is already
+  // paid or no longer available must not fall through to the payment form or to "Pago vencido".
+  // `active` and a missing field leave the routing below unchanged.
+  const linkTerminal = resolvePaymentLinkTerminal({
+    linkStatus: readPaymentLinkStatus(session),
+    errorCode: paymentLinkError,
+  });
+
+  if (linkTerminal === 'paid') {
+    return (
+      <PaymentLinkPaidScreen
+        session={session}
+        returnUrl={session.return_url}
+        className={className}
+        style={mergedStyle}
+      />
+    );
+  }
+
+  if (linkTerminal === 'unavailable') {
+    return (
+      <PaymentLinkUnavailableScreen
+        session={session}
+        returnUrl={session.return_url}
+        className={className}
+        style={mergedStyle}
+      />
+    );
+  }
 
   if (session.status === 'confirming') {
     return <ConfirmingScreen session={session} className={className} style={mergedStyle} />;

@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { PAYMENT_LINK_STATUS_FIELD, type PaymentLinkStatus } from './paymentLink.js';
 
 export interface ManualTransferData {
   wallet_address: string;
@@ -30,6 +31,12 @@ export interface CheckoutSession {
   tx_hash?: string;
   receipt_link?: string;
   payment_options?: CheckoutPaymentOption[];
+  /**
+   * Single-use payment link state from the public payment link or the checkout session.
+   * Omitted on point-of-sale sessions and on payloads that predate the field.
+   * `active` keeps today's screens. The JSON key lives in `PAYMENT_LINK_STATUS_FIELD`.
+   */
+  [PAYMENT_LINK_STATUS_FIELD]?: PaymentLinkStatus;
 }
 
 /**
