@@ -50,9 +50,10 @@ export function ConfirmingScreen({
 
 /**
  * `returnUrl` is optional because core-api omits `return_url` entirely for a point of sale with
- * no configured one — payment links in particular have no merchant page to go back to. When it
- * is present the screen still auto-redirects after AUTO_REDIRECT_SECONDS; the countdown is no
- * longer shown because the completed UI now collects an email for the receipt.
+ * no configured one. Payment links in particular have no merchant page to go back to. An absolute
+ * http(s) URL still auto-redirects after AUTO_REDIRECT_SECONDS. The countdown is no longer shown
+ * because the completed UI now collects an email for the receipt. Any other value is ignored:
+ * a `javascript:` URL would run as script.
  */
 export function CompletedScreen({
   returnUrl,
@@ -64,18 +65,27 @@ export function CompletedScreen({
   className?: string;
   style?: CSSProperties;
 }) {
-  const hasReturnUrl = typeof returnUrl === 'string' && returnUrl.length > 0;
   const [secondsLeft, setSecondsLeft] = useState(AUTO_REDIRECT_SECONDS);
 
   useEffect(() => {
-    if (!hasReturnUrl) return;
+    if (typeof returnUrl !== 'string') return;
+
     if (secondsLeft <= 0) {
-      window.location.href = returnUrl;
+      if (returnUrl.startsWith('https://')) {
+        window.location.href = returnUrl;
+        return;
+      }
+      if (returnUrl.startsWith('http://')) {
+        window.location.href = returnUrl;
+      }
       return;
     }
+
+    if (!returnUrl.startsWith('https://') && !returnUrl.startsWith('http://')) return;
+
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(timer);
-  }, [hasReturnUrl, secondsLeft, returnUrl]);
+  }, [secondsLeft, returnUrl]);
 
   return (
     <div className={className} style={style}>
@@ -202,10 +212,6 @@ function ReceiptEmailForm() {
 
 const LINK_TERMINAL_BODY = 'Si tienes dudas, contacta al comercio.';
 
-function hasMerchantReturnUrl(returnUrl?: string): returnUrl is string {
-  return typeof returnUrl === 'string' && returnUrl.length > 0;
-}
-
 const merchantReturnLinkStyle: CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -220,8 +226,34 @@ const merchantReturnLinkStyle: CSSProperties = {
 };
 
 /**
+ * Renders "Volver al comercio" only for an absolute http(s) URL. The scheme is checked on the
+ * branch that sets `href`, so a `javascript:` (or any other) return URL cannot run as script.
+ */
+function MerchantReturnLink({ returnUrl }: { returnUrl?: string }) {
+  if (typeof returnUrl !== 'string') return null;
+
+  if (returnUrl.startsWith('https://')) {
+    return (
+      <a href={returnUrl} style={merchantReturnLinkStyle}>
+        Volver al comercio
+      </a>
+    );
+  }
+
+  if (returnUrl.startsWith('http://')) {
+    return (
+      <a href={returnUrl} style={merchantReturnLinkStyle}>
+        Volver al comercio
+      </a>
+    );
+  }
+
+  return null;
+}
+
+/**
  * Shared layout for a single-use link the shopper can no longer pay. The return link renders
- * only when `returnUrl` is set. There is no countdown and no automatic redirect.
+ * only for an absolute http(s) URL. There is no countdown and no automatic redirect.
  */
 function PaymentLinkTerminalLayout({
   title,
@@ -236,8 +268,6 @@ function PaymentLinkTerminalLayout({
   className?: string;
   style?: CSSProperties;
 }) {
-  const showReturn = hasMerchantReturnUrl(returnUrl);
-
   return (
     <div className={className} style={style}>
       <div
@@ -258,11 +288,7 @@ function PaymentLinkTerminalLayout({
       </div>
       <p style={{ margin: 0, fontWeight: 600, fontSize: '1.125rem' }}>{title}</p>
       <p style={mutedText}>{LINK_TERMINAL_BODY}</p>
-      {showReturn && (
-        <a href={returnUrl} style={merchantReturnLinkStyle}>
-          Volver al comercio
-        </a>
-      )}
+      <MerchantReturnLink returnUrl={returnUrl} />
     </div>
   );
 }
@@ -387,25 +413,7 @@ export function ExpiredScreen({
         </button>
       )}
 
-      {!onRetry && returnUrl && (
-        <a
-          href={returnUrl}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            padding: '0.75rem 1.5rem',
-            border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-            color: 'var(--fluxis-color-fg, #0f172a)',
-            borderRadius: 'var(--fluxis-radius, 0.75rem)',
-            font: 'inherit',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            textDecoration: 'none',
-          }}
-        >
-          Volver al comercio
-        </a>
-      )}
+      {!onRetry && <MerchantReturnLink returnUrl={returnUrl} />}
     </div>
   );
 }

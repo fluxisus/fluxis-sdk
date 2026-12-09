@@ -146,7 +146,9 @@ renames the field. Do not look the key up anywhere else.
 | `active`, omitted, or any other error | Same screens as today |
 
 Both terminal screens use the body "Si tienes dudas, contacta al comercio." and show
-"Volver al comercio" only when `return_url` is set. They do not redirect on their own.
+"Volver al comercio" only when `return_url` is an absolute `http:` or `https:` URL. An empty
+string or any other scheme is treated as no return URL. They do not redirect on their own.
+The completed screen's auto-redirect follows the same rule.
 A terminal link replaces every other screen, including confirming, completed, and expired.
 
 Pass a start failure on the widget when a session (and its return URL) is already in hand:

@@ -142,6 +142,12 @@ describe.each([
 
     expect(screen.queryByRole('link', { name: 'Volver al comercio' })).not.toBeInTheDocument();
   });
+
+  it('omits the return link when the URL is not http(s)', () => {
+    render(<Screen returnUrl="javascript:alert(1)" />);
+
+    expect(screen.queryByRole('link', { name: 'Volver al comercio' })).not.toBeInTheDocument();
+  });
 });
 
 describe('HostedCheckoutWidget payment link terminals', () => {

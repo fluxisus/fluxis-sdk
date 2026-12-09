@@ -46,6 +46,12 @@ describe('ExpiredScreen', () => {
     expect(link).toHaveAttribute('href', 'https://example.com/order/1');
   });
 
+  it('ignores a return URL that is not http(s)', () => {
+    render(<ExpiredScreen returnUrl="javascript:alert(1)" />);
+
+    expect(screen.queryByRole('link', { name: 'Volver al comercio' })).not.toBeInTheDocument();
+  });
+
   it('disables the button while a retry is in flight', () => {
     render(<ExpiredScreen onRetry={vi.fn()} isRetrying />);
 

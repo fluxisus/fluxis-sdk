@@ -69,6 +69,14 @@ describe('CompletedScreen', () => {
 
       expect(window.location.href).toBe('');
     });
+
+    it('auto-redirects to an http return URL', async () => {
+      render(<CompletedScreen returnUrl="http://127.0.0.1:3000/done" />);
+
+      await advanceSeconds(12);
+
+      expect(window.location.href).toBe('http://127.0.0.1:3000/done');
+    });
   });
 
   describe('without a return URL', () => {
@@ -82,6 +90,14 @@ describe('CompletedScreen', () => {
 
     it('treats an empty string the same as an absent return URL', async () => {
       render(<CompletedScreen returnUrl="" session={aSession()} />);
+
+      await advanceSeconds(20);
+
+      expect(window.location.href).toBe('');
+    });
+
+    it('does not navigate when the return URL is not http(s)', async () => {
+      render(<CompletedScreen returnUrl="javascript:alert(1)" />);
 
       await advanceSeconds(20);
 
