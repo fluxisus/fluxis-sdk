@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.9.1...react-sdk-v0.10.0) (2026-12-09)
+
+
+### Features
+
+* **react:** apply the theme to status colors and corners of the checkout widget ([10d8d9b](https://github.com/fluxisus/fluxis-sdk/commit/10d8d9b819d7806fce54519b5132453db6e23c11))
+* **react:** apply the theme to status colors and corners of the checkout widget ([#117](https://github.com/fluxisus/fluxis-sdk/issues/117)) ([5854793](https://github.com/fluxisus/fluxis-sdk/commit/5854793f8abb85922cc19e3744fe9eb3dcc98501))
+
 ## [0.9.1](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.9.0...react-sdk-v0.9.1) (2026-09-08)
 
 
