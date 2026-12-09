@@ -52,8 +52,8 @@ describe('payment link field and error contract', () => {
   });
 
   it('maps link_status and start errors onto the two terminal screens', () => {
-    expect(PAYMENT_LINK_ALREADY_PAID_ERROR).toBe('payment_link_already_paid');
-    expect(PAYMENT_LINK_UNAVAILABLE_ERROR).toBe('payment_link_unavailable');
+    expect(PAYMENT_LINK_ALREADY_PAID_ERROR).toBe('PL0007');
+    expect(PAYMENT_LINK_UNAVAILABLE_ERROR).toBe('PL0008');
 
     expect(resolvePaymentLinkTerminal({ linkStatus: 'paid' })).toBe('paid');
     expect(resolvePaymentLinkTerminal({ linkStatus: 'unavailable' })).toBe('unavailable');
@@ -244,7 +244,7 @@ describe('HostedCheckoutWidget payment link terminals', () => {
     expect(screen.queryByText(PAID_TITLE)).not.toBeInTheDocument();
   });
 
-  it('shows the paid screen when starting checkout fails with payment_link_already_paid', () => {
+  it('shows the paid screen when starting checkout fails with PL0007', () => {
     render(
       <HostedCheckoutWidget
         session={aSession({ [PAYMENT_LINK_STATUS_FIELD]: 'active', status: 'pending' })}
@@ -257,7 +257,7 @@ describe('HostedCheckoutWidget payment link terminals', () => {
     expect(screen.queryByText('Escaneá con tu app compatible con Fluxis')).not.toBeInTheDocument();
   });
 
-  it('shows the unavailable screen when starting checkout fails with payment_link_unavailable', () => {
+  it('shows the unavailable screen when starting checkout fails with PL0008', () => {
     render(
       <HostedCheckoutWidget
         session={aSession({ status: 'expired' })}

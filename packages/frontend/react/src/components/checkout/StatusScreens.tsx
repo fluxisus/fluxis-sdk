@@ -355,8 +355,8 @@ export function PaymentLinkUnavailableScreen({
 /**
  * Terminal screen for a transfer that arrived short of the amount, including when it does not
  * cover the developer fee. The shopper is told the payment was detected, it is under review, and
- * the merchant was already notified. A return link renders only when `returnUrl` is set. There is
- * no countdown and no automatic redirect.
+ * the merchant was already notified. The return link renders only for an absolute http(s) URL,
+ * like on the payment link screens. There is no countdown and no automatic redirect.
  */
 export function UnderpaidScreen({
   returnUrl,
@@ -368,8 +368,6 @@ export function UnderpaidScreen({
   className?: string;
   style?: CSSProperties;
 }) {
-  const hasReturnUrl = typeof returnUrl === 'string' && returnUrl.length > 0;
-
   return (
     <div className={className} style={style}>
       <div
@@ -394,25 +392,7 @@ export function UnderpaidScreen({
         Detectamos tu pago. Está en revisión y el comercio ya fue notificado.
       </p>
 
-      {hasReturnUrl && (
-        <a
-          href={returnUrl}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            padding: '0.75rem 1.5rem',
-            border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-            color: 'var(--fluxis-color-fg, #0f172a)',
-            borderRadius: 'var(--fluxis-radius, 0.75rem)',
-            font: 'inherit',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            textDecoration: 'none',
-          }}
-        >
-          Volver al comercio
-        </a>
-      )}
+      <MerchantReturnLink returnUrl={returnUrl} />
     </div>
   );
 }

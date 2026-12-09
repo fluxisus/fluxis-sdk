@@ -142,8 +142,8 @@ renames the field. Do not look the key up anywhere else.
 
 | Signal | Screen |
 |--------|--------|
-| `link_status: 'paid'`, or start error `payment_link_already_paid` | `PaymentLinkPaidScreen`. Title "Este link ya fue pagado" |
-| `link_status: 'unavailable'`, or start error `payment_link_unavailable` | `PaymentLinkUnavailableScreen`. Title "Este link ya no está disponible" |
+| `link_status: 'paid'`, or start error `PL0007` | `PaymentLinkPaidScreen`. Title "Este link ya fue pagado" |
+| `link_status: 'unavailable'`, or start error `PL0008` | `PaymentLinkUnavailableScreen`. Title "Este link ya no está disponible" |
 | `active`, omitted, or any other error | Same screens as today |
 
 Both terminal screens use the body "Si tenés dudas, contactá al comercio." and show
@@ -168,7 +168,7 @@ Pass a start failure on the widget when a session (and its return URL) is alread
 />
 ```
 
-`payment_link_already_paid` is HTTP 409 from starting a checkout. `payment_link_unavailable`
+`PL0007` is HTTP 409 from starting a checkout. `PL0008`
 is the deleted or disabled link. The constants are `PAYMENT_LINK_ALREADY_PAID_ERROR` and
 `PAYMENT_LINK_UNAVAILABLE_ERROR`.
 

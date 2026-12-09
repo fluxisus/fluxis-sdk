@@ -8,13 +8,16 @@ export const PAYMENT_LINK_STATUS_FIELD = 'link_status' as const;
 export type PaymentLinkStatus = 'active' | 'paid' | 'unavailable';
 
 /**
- * Domain error when starting a checkout for a link that already took its one payment.
- * core-api answers HTTP 409.
+ * core-api error code when starting a checkout for a link that already took its one payment.
+ * It answers HTTP 409.
  */
-export const PAYMENT_LINK_ALREADY_PAID_ERROR = 'payment_link_already_paid';
+export const PAYMENT_LINK_ALREADY_PAID_ERROR = 'PL0007';
 
-/** Domain error when starting a checkout for a link that was deleted or disabled. */
-export const PAYMENT_LINK_UNAVAILABLE_ERROR = 'payment_link_unavailable';
+/**
+ * core-api error code when starting a checkout, or choosing a token, for a link that was
+ * deleted or disabled. It answers HTTP 410.
+ */
+export const PAYMENT_LINK_UNAVAILABLE_ERROR = 'PL0008';
 
 export type PaymentLinkTerminal = 'paid' | 'unavailable';
 
