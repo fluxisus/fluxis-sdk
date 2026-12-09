@@ -22,7 +22,7 @@ export interface CheckoutSession {
   currency: string;
   recipient_address?: string;
   expires_at: string;
-  status: 'pending' | 'selecting_asset' | 'confirming' | 'completed' | 'expired';
+  status: 'pending' | 'selecting_asset' | 'confirming' | 'completed' | 'underpaid' | 'expired';
   /** Omitted entirely when the point of sale has no configured return URL. */
   return_url?: string;
   /** Merchant order / payment-link reference. Omitted when the session has none. */

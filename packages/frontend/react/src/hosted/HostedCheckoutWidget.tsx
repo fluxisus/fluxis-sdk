@@ -6,6 +6,7 @@ import {
   ExpiredScreen,
   PaymentLinkPaidScreen,
   PaymentLinkUnavailableScreen,
+  UnderpaidScreen,
 } from '../components/checkout/StatusScreens.js';
 import { useServerTimeOffset } from '../hooks/useServerTimeOffset.js';
 import { readPaymentLinkStatus, resolvePaymentLinkTerminal } from '../paymentLink.js';
@@ -104,6 +105,19 @@ export function HostedCheckoutWidget({
   if (session.status === 'completed') {
     return (
       <CompletedScreen
+        session={session}
+        returnUrl={session.return_url}
+        className={className}
+        style={mergedStyle}
+      />
+    );
+  }
+
+  // Checked before the expiry overlay: a detected short payment stays on this screen even after
+  // expires_at, including when forceExpired was already latched on a previous pending render.
+  if (session.status === 'underpaid') {
+    return (
+      <UnderpaidScreen
         session={session}
         returnUrl={session.return_url}
         className={className}

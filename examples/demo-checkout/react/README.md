@@ -38,12 +38,12 @@ Open http://localhost:5174
 ## What to try
 
 - Toggle **status** to see `HostedCheckoutWidget`'s status-routed screens (`pending`,
-  `selecting_asset`, `confirming`, `completed`, `expired`).
+  `selecting_asset`, `confirming`, `completed`, `underpaid`, `expired`).
 - Toggle **payment link status** (`active`, `paid`, `unavailable`) and **start checkout error**
   to see the single-use link screens. `paid` and `payment_link_already_paid` show "Este link ya
   fue pagado". `unavailable` and `payment_link_unavailable` show "Este link ya no está disponible".
   An omitted or `active` link keeps the status screen above. So does a `paid` or `unavailable`
-  link while the status is `confirming` or `completed`: that session already paid.
+  link while the status is `confirming`, `completed` or `underpaid`: that session already paid.
 - Toggle **session already has manual_transfer** to check that the flow starts directly on the
   "pay" step instead of the token picker.
 - Toggle **only one asset available** to check the token/network re-selection guards.

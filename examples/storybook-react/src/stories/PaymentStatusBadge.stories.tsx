@@ -29,6 +29,10 @@ export const Completed: Story = {
   args: { status: 'completed' },
 };
 
+export const Underpaid: Story = {
+  args: { status: 'underpaid' },
+};
+
 export const Expired: Story = {
   args: { status: 'expired' },
 };
@@ -40,6 +44,7 @@ export const AllStatuses: Story = {
       <PaymentStatusBadge status="pending" />
       <PaymentStatusBadge status="confirming" />
       <PaymentStatusBadge status="completed" />
+      <PaymentStatusBadge status="underpaid" />
       <PaymentStatusBadge status="expired" />
     </div>
   ),

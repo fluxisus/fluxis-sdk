@@ -121,6 +121,7 @@ All-in-one hosted checkout UI. Renders the correct screen based on `session.stat
 | `pending` | Amount · countdown · QR (desktop) or wallet buttons (mobile) · copy address |
 | `confirming` | Animated spinner + confirmation message |
 | `completed` | Success icon + return link |
+| `underpaid` | "Pago incompleto". Return link only when `return_url` is set. No automatic redirect |
 | `expired` | Clock icon + restart button |
 
 ```tsx
