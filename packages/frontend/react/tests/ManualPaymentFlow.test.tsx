@@ -190,6 +190,83 @@ describe('ManualPaymentFlow', () => {
     expect(await screen.findByText('Monto a pagar')).toBeInTheDocument();
   }
 
+  describe('when the host keeps the asset the session already has', () => {
+    async function tapAnotherAsset(onSelectAsset = vi.fn().mockResolvedValue(undefined)) {
+      const view = renderFlow(paidSession, { onSelectAsset });
+      await screen.findByText('Monto a pagar');
+      fireEvent.click(screen.getByRole('button', { name: 'Cambiar stablecoin' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'USDT' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Polygon PoS' }));
+      await waitFor(() => {
+        expect(onSelectAsset).toHaveBeenCalledWith('npolygon_t0xusdt');
+      });
+      await screen.findByText('Monto a pagar');
+      return view;
+    }
+
+    it('shows the token of the transfer in the steps, not the one that was tapped', async () => {
+      await tapAnotherAsset();
+
+      expect(screen.getByText('USDC · Polygon PoS')).toBeInTheDocument();
+      const tokenStep = screen.getByRole('button', { name: 'Cambiar stablecoin' });
+      expect(tokenStep.querySelector('img')).toHaveAttribute(
+        'src',
+        'https://assets.fluxis.us/tokens/usdc.png',
+      );
+    });
+
+    it('offers the networks of the token being paid when going back one step', async () => {
+      await tapAnotherAsset();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cambiar red' }));
+
+      expect(screen.getByText(/pagar con USDC/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Base' })).toBeInTheDocument();
+    });
+
+    it('stops offering the token and network steps once the host reports the lock', async () => {
+      const onSelectAsset = vi.fn().mockResolvedValue(undefined);
+      const { rerender } = await tapAnotherAsset(onSelectAsset);
+
+      rerender(
+        <ManualPaymentFlow
+          session={paidSession}
+          isMobile={false}
+          assetsUrl={ASSETS_URL}
+          onSelectAsset={onSelectAsset}
+          assetLocked
+        />,
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent('no se puede cambiar de token');
+      expect(screen.queryByRole('button', { name: 'Cambiar stablecoin' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cambiar red' })).not.toBeInTheDocument();
+      expect(screen.getByText('USDC · Polygon PoS')).toBeInTheDocument();
+    });
+
+    it('brings a payer who was choosing a token back to the transfer', async () => {
+      const { rerender } = renderFlow(paidSession);
+      await screen.findByText('Monto a pagar');
+      fireEvent.click(screen.getByRole('button', { name: 'Cambiar stablecoin' }));
+      expect(screen.getByText('Elegí el token con el que vas a pagar.')).toBeInTheDocument();
+
+      rerender(
+        <ManualPaymentFlow session={paidSession} isMobile={false} assetsUrl={ASSETS_URL} assetLocked />,
+      );
+
+      expect(screen.queryByText('Elegí el token con el que vas a pagar.')).not.toBeInTheDocument();
+      expect(screen.getByText('Monto a pagar')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('no se puede cambiar de token');
+    });
+
+    it('ignores the lock while the session has no transfer', async () => {
+      renderFlow(selectingSession, { assetLocked: true });
+
+      expect(await screen.findByRole('button', { name: 'USDT' })).toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+  });
+
   it('starts directly on the pay step when the session already has a transfer', async () => {
     renderFlow(paidSession);
 

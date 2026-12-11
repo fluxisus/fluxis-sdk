@@ -15,6 +15,8 @@ interface ManualPaymentFlowProps {
   isMobile: boolean;
   assetsUrl?: string;
   onSelectAsset?: (assetId: string) => Promise<void>;
+  /** See `HostedCheckoutWidgetProps.assetLocked`. */
+  assetLocked?: boolean;
 }
 
 function TokenAddressInfo({ tokenAddress, network }: { tokenAddress: string; network: string }) {
@@ -103,7 +105,7 @@ function TokenAddressInfo({ tokenAddress, network }: { tokenAddress: string; net
  * copy/paste amount + address + QR instructions once the host resolves `manual_transfer`. Never
  * knows about connected wallets — that's `DefiWalletPanel`'s job.
  */
-export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset }: ManualPaymentFlowProps) {
+export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset, assetLocked }: ManualPaymentFlowProps) {
   const transfer = session.manual_transfer;
   const { assets } = useUniqueAssets({ assetsUrl });
   const asset = transfer ? findAsset(assets, transfer.crypto_asset, transfer.network) : undefined;
@@ -114,10 +116,11 @@ export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset 
       paymentOptions={session.payment_options}
       manualTransfer={transfer}
       onSelectAsset={onSelectAsset}
+      locked={assetLocked}
       renderPay={() =>
         transfer ? (
           <>
-            <p style={instructionStyle()}>Transfiere este importe a esta dirección</p>
+            <p style={instructionStyle()}>Transferí este importe a esta dirección</p>
             <CopyablePayBox
               label="Moneda"
               value={transfer.crypto_asset}

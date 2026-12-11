@@ -5,7 +5,37 @@ import { tint } from '../../theme/css.js';
 
 const AUTO_REDIRECT_SECONDS = 12;
 const SUCCESS = 'var(--fluxis-color-success, #00d086)';
+const WARNING = 'var(--fluxis-color-warning, #f59e0b)';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * `encodeURI` keeps raw HTML meta-characters out of the value written to the DOM. A parsed
+ * `URL.href` is already percent-encoded, so on its own it would encode every `%` a second time
+ * and send the shopper to a different address (`?name=Jos%C3%A9` → `?name=Jos%25C3%25A9`).
+ * Every `%25` in its output came from a `%` of the input, so turning them back undoes exactly
+ * that. The brackets of an IPv6 host are turned back too, and before the `%`: afterwards an
+ * escaped bracket of the input (`%255B` at this point) would look like one escaped here.
+ */
+function encodeParsedHref(href: string): string {
+  return encodeURI(href).replace(/%5B/g, '[').replace(/%5D/g, ']').replace(/%25/g, '%');
+}
+
+/**
+ * Absolute http(s) URL with no embedded credentials, ready to write into `href` or
+ * `location.href`, or undefined. `javascript:` and every other scheme are rejected.
+ */
+function absoluteHttpUrl(value: string | undefined): string | undefined {
+  if (typeof value !== 'string' || value.length === 0) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+  if (parsed.username !== '' || parsed.password !== '') return undefined;
+  return encodeParsedHref(parsed.href);
+}
 
 const SPIN_KEYFRAMES = `@keyframes fluxis-checkout-spin { to { transform: rotate(360deg); } }`;
 
@@ -43,16 +73,17 @@ export function ConfirmingScreen({
           animation: 'fluxis-checkout-spin 0.8s linear infinite',
         }}
       />
-      <p style={mutedText}>Ya detectamos tu pago, espera un momento por favor</p>
+      <p style={mutedText}>Ya detectamos tu pago, esperá un momento por favor</p>
     </div>
   );
 }
 
 /**
  * `returnUrl` is optional because core-api omits `return_url` entirely for a point of sale with
- * no configured one — payment links in particular have no merchant page to go back to. When it
- * is present the screen still auto-redirects after AUTO_REDIRECT_SECONDS; the countdown is no
- * longer shown because the completed UI now collects an email for the receipt.
+ * no configured one. Payment links in particular have no merchant page to go back to. An absolute
+ * http(s) URL with no credentials still auto-redirects after AUTO_REDIRECT_SECONDS. The countdown
+ * is no longer shown because the completed UI now collects an email for the receipt. Any other
+ * value is ignored: a `javascript:` URL would run as script.
  */
 export function CompletedScreen({
   returnUrl,
@@ -64,18 +95,18 @@ export function CompletedScreen({
   className?: string;
   style?: CSSProperties;
 }) {
-  const hasReturnUrl = typeof returnUrl === 'string' && returnUrl.length > 0;
+  const destination = absoluteHttpUrl(returnUrl);
   const [secondsLeft, setSecondsLeft] = useState(AUTO_REDIRECT_SECONDS);
 
   useEffect(() => {
-    if (!hasReturnUrl) return;
+    if (!destination) return;
     if (secondsLeft <= 0) {
-      window.location.href = returnUrl;
+      window.location.href = destination;
       return;
     }
     const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(timer);
-  }, [hasReturnUrl, secondsLeft, returnUrl]);
+  }, [destination, secondsLeft]);
 
   return (
     <div className={className} style={style}>
@@ -200,6 +231,172 @@ function ReceiptEmailForm() {
   );
 }
 
+const LINK_TERMINAL_BODY = 'Si tenés dudas, contactá al comercio.';
+
+const merchantReturnLinkStyle: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '0.75rem 1.5rem',
+  border: '1px solid var(--fluxis-color-border, #e2e8f0)',
+  color: 'var(--fluxis-color-fg, #0f172a)',
+  borderRadius: 'var(--fluxis-radius, 0.75rem)',
+  font: 'inherit',
+  fontWeight: 600,
+  fontSize: '0.875rem',
+  textDecoration: 'none',
+};
+
+/**
+ * Renders "Volver al comercio" only for an absolute http(s) URL with no credentials.
+ * A `javascript:` URL never reaches `href`.
+ */
+function MerchantReturnLink({ returnUrl }: { returnUrl?: string }) {
+  const href = absoluteHttpUrl(returnUrl);
+  if (!href) return null;
+  return (
+    <a href={href} style={merchantReturnLinkStyle}>
+      Volver al comercio
+    </a>
+  );
+}
+
+/**
+ * Shared layout for a single-use link the shopper can no longer pay. The return link renders
+ * only for an absolute http(s) URL. There is no countdown and no automatic redirect.
+ */
+function PaymentLinkTerminalLayout({
+  title,
+  mark,
+  returnUrl,
+  className,
+  style,
+}: {
+  title: string;
+  mark: string;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <div className={className} style={style}>
+      <div
+        aria-hidden="true"
+        style={{
+          width: '4rem',
+          height: '4rem',
+          borderRadius: '50%',
+          background: tint('var(--fluxis-color-muted, #64748b)', 10),
+          color: 'var(--fluxis-color-muted, #64748b)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '1.75rem',
+        }}
+      >
+        {mark}
+      </div>
+      <p style={{ margin: 0, fontWeight: 600, fontSize: '1.125rem' }}>{title}</p>
+      <p style={mutedText}>{LINK_TERMINAL_BODY}</p>
+      <MerchantReturnLink returnUrl={returnUrl} />
+    </div>
+  );
+}
+
+/**
+ * Terminal screen for a single-use payment link that already took its payment.
+ * No automatic redirect.
+ */
+export function PaymentLinkPaidScreen({
+  returnUrl,
+  className,
+  style,
+}: {
+  session?: CheckoutSession;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <PaymentLinkTerminalLayout
+      title="Este link ya fue pagado"
+      mark="✓"
+      returnUrl={returnUrl}
+      className={className}
+      style={style}
+    />
+  );
+}
+
+/**
+ * Terminal screen for a single-use payment link that was deleted or disabled.
+ * Same body and return-link rules as {@link PaymentLinkPaidScreen}.
+ */
+export function PaymentLinkUnavailableScreen({
+  returnUrl,
+  className,
+  style,
+}: {
+  session?: CheckoutSession;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <PaymentLinkTerminalLayout
+      title="Este link ya no está disponible"
+      mark="×"
+      returnUrl={returnUrl}
+      className={className}
+      style={style}
+    />
+  );
+}
+
+/**
+ * Terminal screen for a transfer that arrived short of the amount, including when it does not
+ * cover the developer fee. The shopper is told the payment was detected, it is under review, and
+ * the merchant was already notified. The return link renders only for an absolute http(s) URL,
+ * like on the payment link screens. There is no countdown and no automatic redirect.
+ */
+export function UnderpaidScreen({
+  returnUrl,
+  className,
+  style,
+}: {
+  session?: CheckoutSession;
+  returnUrl?: string;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <div className={className} style={style}>
+      <div
+        aria-hidden="true"
+        style={{
+          width: '4rem',
+          height: '4rem',
+          borderRadius: '50%',
+          background: tint(WARNING, 12),
+          color: WARNING,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '1.75rem',
+          fontWeight: 700,
+        }}
+      >
+        !
+      </div>
+      <p style={{ margin: 0, fontWeight: 600, fontSize: '1.125rem' }}>Pago incompleto</p>
+      <p style={mutedText}>
+        Detectamos tu pago. Está en revisión y el comercio ya fue notificado.
+      </p>
+
+      <MerchantReturnLink returnUrl={returnUrl} />
+    </div>
+  );
+}
+
 /**
  * `onRetry` is injected rather than defaulting to a page reload. Reloading only re-reads the same
  * expired payment request, so the shopper sees the identical screen and nothing appears to happen.
@@ -270,25 +467,7 @@ export function ExpiredScreen({
         </button>
       )}
 
-      {!onRetry && returnUrl && (
-        <a
-          href={returnUrl}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            padding: '0.75rem 1.5rem',
-            border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-            color: 'var(--fluxis-color-fg, #0f172a)',
-            borderRadius: 'var(--fluxis-radius, 0.75rem)',
-            font: 'inherit',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            textDecoration: 'none',
-          }}
-        >
-          Volver al comercio
-        </a>
-      )}
+      {!onRetry && <MerchantReturnLink returnUrl={returnUrl} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { capitalizeFirst, truncateAddress } from '../utils/checkoutFormat.js';
 import { explorerTxUrl } from '../utils/blockExplorer.js';
 import { DEFAULT_WALLETCONNECT_LOGO, FLUXIS_MARK_LOGO } from '../utils/logo.js';
 import type { CheckoutPaymentOption, ConnectedWalletInfo, ManualTransferData } from '../types.js';
-import { AssetPicker } from './AssetPicker.js';
+import { AssetPicker, LockedAssetNote } from './AssetPicker.js';
 import { DeeplinkQrCode } from './DeeplinkQrCode.js';
 import { toCompatibleApp } from './normalizeWalletCatalog.js';
 import { resolveWalletLink } from './resolveWalletLink.js';
@@ -51,6 +51,8 @@ export interface DefiWalletPanelProps {
   /** `session.manual_transfer` — once resolved, the connected-wallet view shows a "Pagar" button. */
   manualTransfer?: ManualTransferData;
   onSelectAsset?: (assetId: string) => Promise<void>;
+  /** See `HostedCheckoutWidgetProps.assetLocked`. */
+  assetLocked?: boolean;
   onPayWithWallet?: () => Promise<void>;
   isPayingWithWallet?: boolean;
   payWithWalletError?: string;
@@ -77,6 +79,7 @@ export function DefiWalletPanel({
   isLoadingWalletBalances,
   manualTransfer,
   onSelectAsset,
+  assetLocked,
   onPayWithWallet,
   isPayingWithWallet,
   payWithWalletError,
@@ -128,6 +131,7 @@ export function DefiWalletPanel({
         isLoadingWalletBalances={isLoadingWalletBalances}
         manualTransfer={manualTransfer}
         onSelectAsset={onSelectAsset}
+        assetLocked={assetLocked}
         onPayWithWallet={onPayWithWallet}
         isPayingWithWallet={isPayingWithWallet}
         payWithWalletError={payWithWalletError}
@@ -382,6 +386,7 @@ interface ConnectedWalletPanelProps {
   isLoadingWalletBalances?: boolean;
   manualTransfer?: ManualTransferData;
   onSelectAsset?: (assetId: string) => Promise<void>;
+  assetLocked?: boolean;
   onPayWithWallet?: () => Promise<void>;
   isPayingWithWallet?: boolean;
   payWithWalletError?: string;
@@ -582,6 +587,7 @@ function ConnectedWalletPanel({
   isLoadingWalletBalances,
   manualTransfer,
   onSelectAsset,
+  assetLocked,
   onPayWithWallet,
   isPayingWithWallet,
   payWithWalletError,
@@ -609,15 +615,18 @@ function ConnectedWalletPanel({
       Number.parseFloat(matchedBalance.balance ?? -1) <= Number.parseFloat(manualTransfer.crypto_amount),
   );
 
+  // A locked session pays with the asset it has: asking for the wallet's best one changes nothing.
+  const isLocked = Boolean(assetLocked && manualTransfer);
+
   useEffect(() => {
-    if (!autoSelectId || !onSelectAsset) return;
+    if (!autoSelectId || !onSelectAsset || isLocked) return;
     if (manualTransfer && asset?.unique_asset_id === autoSelectId) return;
     if (autoSelectedIdRef.current === autoSelectId) return;
     autoSelectedIdRef.current = autoSelectId;
 
     setError(false);
     onSelectAsset(autoSelectId).catch(() => setError(true));
-  }, [manualTransfer, autoSelectId, onSelectAsset, asset]);
+  }, [manualTransfer, autoSelectId, onSelectAsset, asset, isLocked]);
 
   return (
     <div style={{ width: '100%' }}>
@@ -672,6 +681,7 @@ function ConnectedWalletPanel({
           </button>
           {insufficientBalance && <p style={connectedErrorStyle}>Balance insuficiente</p>}
           {payWithWalletError && <p style={connectedErrorStyle}>{payWithWalletError}</p>}
+          {isLocked && <LockedAssetNote />}
         </>
       ) : isLoadingWalletBalances ? (
         <LoadingRow text="Buscando tus saldos…" />

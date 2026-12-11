@@ -121,6 +121,7 @@ All-in-one hosted checkout UI. Renders the correct screen based on `session.stat
 | `pending` | Amount · countdown · QR (desktop) or wallet buttons (mobile) · copy address |
 | `confirming` | Animated spinner + confirmation message |
 | `completed` | Success icon + return link |
+| `underpaid` | "Pago incompleto". Return link only when `return_url` is set. No automatic redirect |
 | `expired` | Clock icon + restart button |
 
 ```tsx
@@ -132,6 +133,93 @@ All-in-one hosted checkout UI. Renders the correct screen based on `session.stat
 | `session` | `CheckoutSession` | required | Payment session from your backend |
 | `className` | `string` | — | Wrapper class |
 | `style` | `CSSProperties` | — | Wrapper style |
+
+### Single-use payment links (`HostedCheckoutWidget`)
+
+`HostedCheckoutWidget` reads `link_status` on `CheckoutSession` (`active`, `paid`, `unavailable`).
+The JSON key is `PAYMENT_LINK_STATUS_FIELD` (`'link_status'`). Change that constant if core-api
+renames the field. Do not look the key up anywhere else.
+
+| Signal | Screen |
+|--------|--------|
+| `link_status: 'paid'`, or start error `PL0007` | `PaymentLinkPaidScreen`. Title "Este link ya fue pagado" |
+| `link_status: 'unavailable'`, or start error `PL0008` | `PaymentLinkUnavailableScreen`. Title "Este link ya no está disponible" |
+| `active`, omitted, or any other error | Same screens as today |
+
+Both terminal screens use the body "Si tenés dudas, contactá al comercio." and show
+"Volver al comercio" only when `return_url` parses as an absolute `http:` or `https:` URL
+with no username or password. An empty string, another scheme, or embedded credentials are
+treated as no return URL. They do not redirect on their own. The completed screen's
+auto-redirect follows the same rule.
+A terminal link replaces the payment form and the expired screen. It does not replace the
+screen of a session that already sent a payment: core-api reports `link_status: 'paid'` from
+the moment a payment is detected, so the shopper who just paid receives it together with
+their own `confirming`, `completed` or `underpaid` status and keeps that screen. "Este link ya
+fue pagado" is for everyone else. The same holds for `unavailable`. A start error is not
+subject to this rule: it replaces every screen.
+
+Pass a start failure on the widget when a session (and its return URL) is already in hand:
+
+```tsx
+<HostedCheckoutWidget
+  session={session}
+  checkoutUrl={window.location.href}
+  paymentLinkError={errorCode}
+/>
+```
+
+`PL0007` is HTTP 409 from starting a checkout. `PL0008`
+is the deleted or disabled link. The constants are `PAYMENT_LINK_ALREADY_PAID_ERROR` and
+`PAYMENT_LINK_UNAVAILABLE_ERROR`.
+
+When the start fails before any session exists, render the screen directly. `resolvePaymentLinkTerminal`
+picks which one. `readPaymentLinkStatus` reads the field from a payment-link payload that is not a
+session yet.
+
+```tsx
+import {
+  PaymentLinkPaidScreen,
+  PaymentLinkUnavailableScreen,
+  resolvePaymentLinkTerminal,
+} from '@fluxisus/react';
+
+const terminal = resolvePaymentLinkTerminal({ linkStatus, errorCode });
+
+if (terminal === 'paid') return <PaymentLinkPaidScreen returnUrl={returnUrl} />;
+if (terminal === 'unavailable') return <PaymentLinkUnavailableScreen returnUrl={returnUrl} />;
+```
+
+checkout-web keeps its own completed view and does not mount `HostedCheckoutWidget` when
+`session.status === 'completed'`. Forward `link_status` on the session object as core-api
+sends it, for every status: the widget decides between the shopper's own result and the
+terminal screen. A host that draws a screen itself applies the same rule by passing
+`sessionStatus` to `resolvePaymentLinkTerminal`.
+
+#### A token that cannot be changed (`assetLocked`)
+
+Every opener of a single-use link shares its one attempt. Once that attempt has an address,
+core-api keeps its asset: a change of token answers 200 with the attempt as it was. The widget
+cannot tell, because `onSelectAsset` resolves either way. The host can: the `manual_transfer`
+it gets back is not in the asset it sent.
+
+```tsx
+<HostedCheckoutWidget
+  session={session}
+  checkoutUrl={window.location.href}
+  onSelectAsset={async (assetId) => {
+    const updated = await selectAsset(assetId);
+    setAssetLocked(keptAnotherAsset(updated, assetId));
+    await refetch();
+  }}
+  assetLocked={assetLocked}
+/>
+```
+
+While `assetLocked` is set and the session has a `manual_transfer`, the token and network
+steps are not offered, a connected wallet is not asked to switch asset, and a note says the
+token cannot be changed. Clear it when the session is replaced: the next attempt starts with
+no asset. Without the prop, the steps above the transfer still name the token and network of
+the transfer, not the ones that were tapped.
 
 ### `CountdownTimer`
 

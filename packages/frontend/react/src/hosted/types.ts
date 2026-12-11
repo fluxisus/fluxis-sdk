@@ -59,4 +59,23 @@ export interface HostedCheckoutWidgetProps extends CheckoutWidgetProps {
    * either the picker or an auto-selection, since an empty array is otherwise indistinguishable
    * from "no balances at all, let the shopper choose". */
   isLoadingWalletBalances?: boolean;
+  /**
+   * The asset of this session can no longer be changed. Set it when the API keeps the asset the
+   * session already has instead of the one sent with `onSelectAsset`, as core-api does for a
+   * single-use payment link whose one attempt already has its address. The widget cannot tell
+   * on its own: `onSelectAsset` resolves either way.
+   *
+   * While it is set and the session has a `manual_transfer`, the token and network steps are not
+   * offered, a connected wallet is not asked to switch asset, and a note says the token cannot
+   * be changed. It has no effect before the session has a transfer.
+   */
+  assetLocked?: boolean;
+  /**
+   * Domain error from starting a checkout, when the host already has a session to render
+   * (so `return_url` is still available). `PL0007` and
+   * `PL0008` replace the payment UI. Any other code is ignored.
+   * When the start fails before a session exists, render `PaymentLinkPaidScreen` or
+   * `PaymentLinkUnavailableScreen` directly instead of mounting this widget.
+   */
+  paymentLinkError?: string;
 }

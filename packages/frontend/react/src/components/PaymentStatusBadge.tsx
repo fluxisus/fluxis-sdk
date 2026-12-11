@@ -27,6 +27,11 @@ const STATUS_CONFIG: Record<CheckoutSession['status'], StatusConfig> = {
     color: 'var(--fluxis-color-success, #15803d)',
     label: 'Completado',
   },
+  underpaid: {
+    background: tint('var(--fluxis-color-warning, #f59e0b)', 10),
+    color: 'var(--fluxis-color-warning, #b45309)',
+    label: 'Pago incompleto',
+  },
   expired: {
     background: tint(MUTED, 10),
     color: `color-mix(in srgb, ${MUTED} 65%, ${FG})`,
