@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.11.0](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.10.0...react-sdk-v0.11.0) (2026-12-11)
+
+
+### Features
+
+* **react:** show an underpaid screen in hosted checkout ([c54242b](https://github.com/fluxisus/fluxis-sdk/commit/c54242b7beb7bf50ac8a61908f1852eb42d51d8a))
+* **react:** show an underpaid screen in hosted checkout ([da38fe6](https://github.com/fluxisus/fluxis-sdk/commit/da38fe61f00a8b5576b44a5d67b76d2e5c33ac27))
+* **react:** show paid and unavailable screens for single-use payment links ([2e11b6a](https://github.com/fluxisus/fluxis-sdk/commit/2e11b6aea2ba9b30b2b5e98492b408583e1be572))
+* **react:** show paid and unavailable screens for single-use payment links ([549c972](https://github.com/fluxisus/fluxis-sdk/commit/549c972f3e051995476f869a14a9ef5d3fa45bc1))
+
+
+### Bug Fixes
+
+* **checkout:** write the remaining checkout texts in voseo ([b2b7854](https://github.com/fluxisus/fluxis-sdk/commit/b2b7854435031173bf70ab69dc25f8efcc770344))
+* **react:** encode parsed http(s) return URLs before navigation ([240e2ac](https://github.com/fluxisus/fluxis-sdk/commit/240e2ac6eee79414d0603d18a91e7b1447690b04))
+* **react:** filter the return link on the underpaid screen and match core-api PL0007 and PL0008 ([44d2920](https://github.com/fluxisus/fluxis-sdk/commit/44d29209c3c9e4d738ae0378fecfabaffa0baf18))
+* **react:** keep the payer's own screen on a paid link and encode the return URL once ([1ec3b1e](https://github.com/fluxisus/fluxis-sdk/commit/1ec3b1e7b7b0e0ecdaffd1b97606846ee0d56919))
+* **react:** keep the payer's own screen on a paid link and encode the return URL once ([7a1b212](https://github.com/fluxisus/fluxis-sdk/commit/7a1b212ee68262358c121e8f8787434e21d614b0))
+* **react:** only follow http(s) merchant return URLs ([83b5921](https://github.com/fluxisus/fluxis-sdk/commit/83b5921fabdbdae9d5b15bf2743f9938f00d6b80))
+* **react:** show the token of the transfer and let the host lock it ([72037fb](https://github.com/fluxisus/fluxis-sdk/commit/72037fbd4297be41125627afec5285c6476bd5c5))
+* **react:** show the token of the transfer and let the host lock it ([18957ca](https://github.com/fluxisus/fluxis-sdk/commit/18957ca616e0b2a6c01ac6be0784ba42ed2c6a64))
+
 ## [0.10.0](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.9.1...react-sdk-v0.10.0) (2026-12-09)
 
 
