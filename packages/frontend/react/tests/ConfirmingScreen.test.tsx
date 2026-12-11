@@ -23,7 +23,7 @@ describe('ConfirmingScreen', () => {
     render(<ConfirmingScreen session={session} />);
 
     expect(screen.getByRole('status', { name: 'Confirmando pago' })).toBeInTheDocument();
-    expect(screen.getByText('Ya detectamos tu pago, espera un momento por favor')).toBeInTheDocument();
+    expect(screen.getByText('Ya detectamos tu pago, esperá un momento por favor')).toBeInTheDocument();
     expect(screen.queryByText(/pago detectado, confirmando/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /ver en blockchain/i })).not.toBeInTheDocument();
   });

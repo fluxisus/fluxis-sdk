@@ -73,7 +73,7 @@ export function ConfirmingScreen({
           animation: 'fluxis-checkout-spin 0.8s linear infinite',
         }}
       />
-      <p style={mutedText}>Ya detectamos tu pago, espera un momento por favor</p>
+      <p style={mutedText}>Ya detectamos tu pago, esperá un momento por favor</p>
     </div>
   );
 }
