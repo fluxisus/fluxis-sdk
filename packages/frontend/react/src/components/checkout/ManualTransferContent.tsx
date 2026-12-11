@@ -1,6 +1,7 @@
-import { QRCodeSVG } from 'qrcode.react';
 import type { ManualTransferData } from '../../types.js';
 import { capitalizeFirst, formatFiatAmount } from '../../utils/checkoutFormat.js';
+import { scaledRadius, tint } from '../../theme/css.js';
+import { AddressQrCode } from './AddressQrCode.js';
 import { CopyField } from './CopyField.js';
 import { AddressFormat } from './AddressFormat.js';
 
@@ -57,8 +58,8 @@ interface ManualTransferContentProps {
 
 export function ManualTransferContent({ data, onChangeAsset }: ManualTransferContentProps) {
   const networkName = capitalizeFirst(data.network);
-  const networkColor = NETWORK_COLORS[data.network.toLowerCase()] ?? '#64748b';
-  const assetColor = ASSET_COLORS[data.crypto_asset.toUpperCase()] ?? '#64748b';
+  const networkColor = NETWORK_COLORS[data.network.toLowerCase()] ?? 'var(--fluxis-color-muted, #64748b)';
+  const assetColor = ASSET_COLORS[data.crypto_asset.toUpperCase()] ?? 'var(--fluxis-color-muted, #64748b)';
   const rate = data.reference_amount && data.reference_currency
           ? parseFloat(data.reference_amount) / parseFloat(data.crypto_amount)
           : NaN;
@@ -78,7 +79,7 @@ export function ManualTransferContent({ data, onChangeAsset }: ManualTransferCon
             style={{
               display: 'inline-flex',
               alignItems: 'center',
-              background: 'rgba(37, 99, 235, 0.08)',
+              background: tint('var(--fluxis-color-primary, #2563eb)', 8),
               border: 'none',
               borderRadius: '9999px',
               padding: '0.375rem 0.75rem',
@@ -139,13 +140,13 @@ export function ManualTransferContent({ data, onChangeAsset }: ManualTransferCon
           alignItems: 'flex-start',
           marginTop: '0.875rem',
           padding: '0.75rem',
-          background: 'var(--fluxis-button-bg, #f8fafc)',
-          borderRadius: '0.625rem',
+          background: 'var(--fluxis-color-bg, #f8fafc)',
+          borderRadius: scaledRadius(5, 6),
           border: '1px solid var(--fluxis-color-border, #e2e8f0)',
         }}
       >
-        <div style={{ flexShrink: 0, borderRadius: '0.375rem', overflow: 'hidden' }}>
-          <QRCodeSVG value={data.wallet_address} size={100} fgColor="#19323a" bgColor="#ffffff" level="M" />
+        <div style={{ flexShrink: 0, borderRadius: scaledRadius(1, 2), overflow: 'hidden' }}>
+          <AddressQrCode value={data.wallet_address} size={100} />
         </div>
         <div>
           <p

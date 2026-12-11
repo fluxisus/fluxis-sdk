@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import type { CheckoutSession } from '../types.js';
 import { AddressFormat } from '../components/checkout/AddressFormat.js';
+import { AddressQrCode } from '../components/checkout/AddressQrCode.js';
 import { InfoIcon } from '../components/checkout/icons.js';
 import { explorerTokenUrl } from '../utils/blockExplorer.js';
 import { AssetPicker, instructionStyle } from './AssetPicker.js';
 import { CopyablePayBox } from './CopyablePayBox.js';
+import { scaledRadius } from '../theme/css.js';
 import { findAsset } from './uniqueAssets.js';
 import { useUniqueAssets } from './useUniqueAssets.js';
 
@@ -49,7 +50,7 @@ function TokenAddressInfo({ tokenAddress, network }: { tokenAddress: string; net
             left: 0,
             background: 'var(--fluxis-color-bg, #ffffff)',
             border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-            borderRadius: '0.5rem',
+            borderRadius: scaledRadius(2, 3),
             boxShadow: '0 8px 24px rgba(0,0,0,0.10)',
             padding: '0.625rem 0.75rem',
             minWidth: '14rem',
@@ -142,13 +143,7 @@ export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset 
                       gap: '0.75rem',
                     }}
                   >
-                    <QRCodeSVG
-                      value={transfer.wallet_address}
-                      size={88}
-                      fgColor="#19323a"
-                      bgColor="#ffffff"
-                      level="M"
-                    />
+                    <AddressQrCode value={transfer.wallet_address} size={88} />
                     <span style={{ minWidth: 0 }}>
                       <span
                         style={{

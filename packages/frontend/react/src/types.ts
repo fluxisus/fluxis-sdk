@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { PAYMENT_LINK_STATUS_FIELD, type PaymentLinkStatus } from './paymentLink.js';
 
 export interface ManualTransferData {
   wallet_address: string;
@@ -21,7 +22,7 @@ export interface CheckoutSession {
   currency: string;
   recipient_address?: string;
   expires_at: string;
-  status: 'pending' | 'selecting_asset' | 'confirming' | 'completed' | 'expired';
+  status: 'pending' | 'selecting_asset' | 'confirming' | 'completed' | 'underpaid' | 'expired';
   /** Omitted entirely when the point of sale has no configured return URL. */
   return_url?: string;
   /** Merchant order / payment-link reference. Omitted when the session has none. */
@@ -30,6 +31,12 @@ export interface CheckoutSession {
   tx_hash?: string;
   receipt_link?: string;
   payment_options?: CheckoutPaymentOption[];
+  /**
+   * Single-use payment link state from the public payment link or the checkout session.
+   * Omitted on point-of-sale sessions and on payloads that predate the field.
+   * `active` keeps today's screens. The JSON key lives in `PAYMENT_LINK_STATUS_FIELD`.
+   */
+  [PAYMENT_LINK_STATUS_FIELD]?: PaymentLinkStatus;
 }
 
 /**
@@ -79,6 +86,16 @@ export interface FluxisTheme {
   buttonBg: string;
   buttonFg: string;
   buttonHoverBg: string;
+  /**
+   * Status colors. Optional: left out, each screen keeps the color it always had, which is not
+   * the same green or red everywhere. Set them when the theme changes `colorBg`, so "done",
+   * "running out of time" and "error" stay readable on it.
+   */
+  colorSuccess?: string;
+  /** Text and icons drawn on top of `colorSuccess`. */
+  colorOnSuccess?: string;
+  colorWarning?: string;
+  colorDanger?: string;
 }
 
 export type PartialFluxisTheme = Partial<FluxisTheme>;
