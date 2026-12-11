@@ -118,6 +118,8 @@ interface HostedPendingScreenProps {
   /** The connected wallet's balances, already resolved and sorted by the host. */
   walletBalances?: ConnectedWalletBalance[];
   isLoadingWalletBalances?: boolean;
+  /** See `HostedCheckoutWidgetProps.assetLocked`. */
+  assetLocked?: boolean;
   onExpiredTimeout?: () => void;
   className?: string;
   style?: CSSProperties;
@@ -143,6 +145,7 @@ export function HostedPendingScreen({
   onDisconnectWallet,
   walletBalances,
   isLoadingWalletBalances,
+  assetLocked,
   onExpiredTimeout,
   className,
   style,
@@ -295,6 +298,7 @@ export function HostedPendingScreen({
               isLoadingWalletBalances={isLoadingWalletBalances}
               manualTransfer={session.manual_transfer}
               onSelectAsset={onSelectAsset}
+              assetLocked={assetLocked}
               onPayWithWallet={onPayWithWallet}
               isPayingWithWallet={isPayingWithWallet}
               payWithWalletError={payWithWalletError}
@@ -314,6 +318,7 @@ export function HostedPendingScreen({
                 isMobile={isMobile}
                 assetsUrl={uniqueAssetsUrl}
                 onSelectAsset={onSelectAsset}
+                assetLocked={assetLocked}
               />
             </ManualTransferSection>
           </div>

@@ -50,6 +50,7 @@ export function HostedCheckoutWidget({
   onDisconnectWallet,
   walletBalances,
   isLoadingWalletBalances,
+  assetLocked,
   paymentLinkError,
   className,
   style,
@@ -159,6 +160,7 @@ export function HostedCheckoutWidget({
       onDisconnectWallet={onDisconnectWallet}
       walletBalances={walletBalances}
       isLoadingWalletBalances={isLoadingWalletBalances}
+      assetLocked={assetLocked}
       onExpiredTimeout={() => setForceExpired(true)}
       className={className}
       style={style}
