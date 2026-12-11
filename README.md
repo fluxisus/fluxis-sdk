@@ -243,19 +243,47 @@ This repo uses [release-please](https://github.com/googleapis/release-please) fo
 
 | Secret | Used by |
 |--------|---------|
-| `NPM_TOKEN` | TypeScript publish — automation token with **write** access to `@fluxisus` scope |
+| `NPM_TOKEN` | Fallback for npm publishes (`@fluxisus/sdk`, `@fluxisus/react`) while a package has no trusted publisher. See below |
 | `NUGET_API_KEY` | C# publish |
 | `FLUXIS_API_KEY` | CI integration tests |
 | `FLUXIS_API_SECRET` | CI integration tests |
 
+### Publishing to npm
+
+Both npm packages publish with [trusted publishing](https://docs.npmjs.com/trusted-publishers):
+GitHub Actions proves to npm which workflow is running, so there is no token to renew. npm tries
+that first and falls back to the `NPM_TOKEN` secret.
+
+| Package | Workflow that publishes it |
+|---------|----------------------------|
+| `@fluxisus/react` | `release-please.yml` (job `publish-react`) |
+| `@fluxisus/sdk` | `publish-typescript.yml` |
+
+To set up a package, on npmjs.com open its **Settings → Trusted publisher → GitHub Actions** and
+enter organization `fluxisus`, repository `fluxis-sdk` and the workflow filename from the table,
+with no environment. Do it shortly before a release: npm drops a trusted publisher that has not
+published within 2 days of being created.
+
+Once a package has published this way, `NPM_TOKEN` is no longer needed for it. With both set up,
+delete the secret and set each package to **Require two-factor authentication and disallow
+tokens** under **Settings → Publishing access**. The workflows need no change.
+
+npm limits a token with write access to 90 days, so a release that depends on the token fails
+again the first time it runs after that.
+
 ### npm publish troubleshooting
 
-If `npm publish` fails with `E404 Not Found` on `@fluxisus/sdk`, it is almost always an **auth/permissions** issue (npm returns 404 instead of 403). It is **not** a GitHub tag propagation delay.
+If `npm publish` fails with `E404 Not Found` on the package, it is almost always an
+**auth/permissions** issue (npm returns 404 instead of 403). It is **not** a GitHub tag
+propagation delay.
 
-1. Confirm `NPM_TOKEN` is a valid [npm automation token](https://docs.npmjs.com/creating-and-viewing-access-tokens) for a user who is a **maintainer** of `@fluxisus/sdk`.
-2. For granular tokens: enable **Read and write** on the `@fluxisus` scope (or this package).
-3. Optional: enable [Trusted publishing](https://docs.npmjs.com/trusted-publishers) on npm, linking package `@fluxisus/sdk` to repo `fluxisus/fluxis-sdk` and workflow `publish-typescript.yml`.
-4. Retry: Actions → **Publish — TypeScript SDK** → **Run workflow** with tag `typescript-sdk-vX.Y.Z`.
+1. Check the package's trusted publisher on npmjs.com: the repository and the workflow filename
+   have to match the table above exactly, and it must not have expired unused.
+2. If the package still relies on `NPM_TOKEN`: it has to be a granular token with **Read and
+   write** on that package, not expired.
+3. Retry without a new release. `@fluxisus/react`: open the failed **Release Please** run and
+   choose **Re-run failed jobs**. `@fluxisus/sdk`: Actions → **Publish — TypeScript SDK** →
+   **Run workflow** with tag `typescript-sdk-vX.Y.Z`.
 
 ### Manual fallback
 
