@@ -303,7 +303,7 @@ describe('HostedCheckoutWidget payment link terminals', () => {
       />,
     );
 
-    expect(screen.getByText('Ya detectamos tu pago, espera un momento por favor')).toBeInTheDocument();
+    expect(screen.getByText('Ya detectamos tu pago, esperá un momento por favor')).toBeInTheDocument();
   });
 
   it.each(['paid', 'unavailable'] as const)(
@@ -316,7 +316,7 @@ describe('HostedCheckoutWidget payment link terminals', () => {
         />,
       );
 
-      expect(screen.getByText('Ya detectamos tu pago, espera un momento por favor')).toBeInTheDocument();
+      expect(screen.getByText('Ya detectamos tu pago, esperá un momento por favor')).toBeInTheDocument();
       expect(screen.queryByText(PAID_TITLE)).not.toBeInTheDocument();
       expect(screen.queryByText(UNAVAILABLE_TITLE)).not.toBeInTheDocument();
 
