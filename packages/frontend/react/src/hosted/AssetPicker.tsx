@@ -3,6 +3,7 @@ import { StepIndicator } from '../components/checkout/StepIndicator.js';
 import type { CheckoutPaymentOption, ManualTransferData } from '../types.js';
 import { CountryFlag } from './CountryFlag.js';
 import { CardLogo, SelectableCardList } from './SelectableCardList.js';
+import { scaledRadius } from '../theme/css.js';
 import { useUniqueAssets } from './useUniqueAssets.js';
 import {
   findAsset,
@@ -21,10 +22,39 @@ export interface AssetPickerProps {
   /** Only used to decide whether to start straight on the pay step (already resolved). */
   manualTransfer?: ManualTransferData;
   onSelectAsset?: (assetId: string) => Promise<void>;
+  /**
+   * The host reports that the asset of `manualTransfer` can no longer be changed. The picker
+   * stays on the pay step, the token and network steps stop being buttons, and a note says why.
+   * Ignored until there is a transfer with an address: before that there is nothing to keep.
+   */
+  locked?: boolean;
   /** Rendered for the pay step, once an asset is picked (or from the start, if `manualTransfer` is
    * already resolved). The picker doesn't know or care what "paying" looks like for the caller —
    * `ManualPaymentFlow` shows a copy/paste box, `ConnectedWalletPanel` shows a loading row. */
   renderPay: () => ReactNode;
+}
+
+export const LOCKED_ASSET_MESSAGE =
+  'Este pago ya tiene una dirección asignada y no se puede cambiar de token. Pagá con el token indicado o esperá a que venza para elegir otro.';
+
+/** Why the token and network cannot be changed, for a session the host reports as locked. */
+export function LockedAssetNote() {
+  return (
+    <p
+      role="status"
+      style={{
+        margin: '0.75rem 0 0',
+        padding: '0.625rem 0.75rem',
+        border: '1px solid var(--fluxis-color-border, #e2e8f0)',
+        borderRadius: scaledRadius(2, 3),
+        fontSize: '0.8125rem',
+        lineHeight: 1.4,
+        color: 'var(--fluxis-color-muted, #64748b)',
+      }}
+    >
+      {LOCKED_ASSET_MESSAGE}
+    </p>
+  );
 }
 
 export function instructionStyle(extra?: Record<string, string | number>) {
@@ -104,6 +134,7 @@ export function AssetPicker({
   paymentOptions,
   manualTransfer,
   onSelectAsset,
+  locked,
   renderPay,
 }: AssetPickerProps) {
   const { assets: catalog, loading } = useUniqueAssets({ assetsUrl });
@@ -122,11 +153,21 @@ export function AssetPicker({
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
-  const selectedToken = tokens.find((token) => token.symbol === selectedSymbol);
-  const networks = selectedSymbol ? networksForSymbol(assets, selectedSymbol) : [];
-  const selectedNetworkMeta = networks.find((item) => item.network === selectedNetwork);
+  const isLocked = Boolean(locked && manualTransfer?.wallet_address);
+  const shownStep: FlowStep = isLocked ? 'pay' : step;
+
+  // On the pay step the transfer is what gets paid, whatever was tapped to get there. A host
+  // may keep the asset the session already had, so the steps above read it from the transfer
+  // rather than from the taps: otherwise they name one asset over the address of another.
+  const transferToPay = shownStep === 'pay' && manualTransfer?.wallet_address ? manualTransfer : undefined;
+  const shownSymbol = transferToPay?.crypto_asset ?? selectedSymbol;
+  const shownNetwork = transferToPay?.network ?? selectedNetwork;
+
+  const selectedToken = tokens.find((token) => token.symbol === shownSymbol);
+  const networks = shownSymbol ? networksForSymbol(assets, shownSymbol) : [];
+  const selectedNetworkMeta = networks.find((item) => item.network === shownNetwork);
   const selectedAsset =
-    selectedSymbol && selectedNetwork ? findAsset(assets, selectedSymbol, selectedNetwork) : undefined;
+    shownSymbol && shownNetwork ? findAsset(assets, shownSymbol, shownNetwork) : undefined;
 
   const tokenLogoUrl = selectedToken?.imageUrl || selectedAsset?.token_image_url || undefined;
   const networkLogoUrl = selectedNetworkMeta?.imageUrl || selectedAsset?.network_image_url || undefined;
@@ -139,7 +180,9 @@ export function AssetPicker({
   };
 
   const goToNetwork = () => {
-    if (!selectedSymbol || tokens.length <= 1) return;
+    if (!shownSymbol || tokens.length <= 1) return;
+    // Leaving the pay step: the networks to offer are those of the token being paid.
+    setSelectedSymbol(shownSymbol);
     setStep('network');
     setError(false);
   };
@@ -197,7 +240,7 @@ export function AssetPicker({
     image: <CardLogo src={item.imageUrl} alt={item.networkName} />,
   }));
 
-  const activeStep = step === 'token' ? 0 : step === 'network' ? 1 : 2;
+  const activeStep = shownStep === 'token' ? 0 : shownStep === 'network' ? 1 : 2;
 
   return (
     <div style={{ padding: '0.875rem 1rem 1rem' }}>
@@ -207,12 +250,12 @@ export function AssetPicker({
             {
               label: 'Stablecoin',
               logoUrl: tokenLogoUrl,
-              onClick: () => goToToken(),
+              onClick: isLocked ? undefined : () => goToToken(),
             },
             {
               label: 'Red',
               logoUrl: networkLogoUrl,
-              onClick: () => goToNetwork(),
+              onClick: isLocked ? undefined : () => goToNetwork(),
             },
             { label: 'Pagar' },
           ]}
@@ -220,7 +263,7 @@ export function AssetPicker({
         />
       </div>
 
-      {step === 'token' && (
+      {shownStep === 'token' && (
         <>
           <p style={instructionStyle()}>
             {groupByCountry && selectedCountry
@@ -274,7 +317,7 @@ export function AssetPicker({
         </>
       )}
 
-      {step === 'network' && (
+      {shownStep === 'network' && (
         <>
           <p style={instructionStyle()}>
             Seleccioná la red en la que tenés fondos para pagar con {selectedSymbol}.
@@ -292,7 +335,8 @@ export function AssetPicker({
         </>
       )}
 
-      {step === 'pay' && renderPay()}
+      {shownStep === 'pay' && renderPay()}
+      {isLocked && <LockedAssetNote />}
 
       {error && (
         <p

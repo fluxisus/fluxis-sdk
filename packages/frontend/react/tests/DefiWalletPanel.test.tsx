@@ -62,6 +62,30 @@ describe('ConnectedWalletPanel (via DefiWalletPanel)', () => {
     expect(screen.queryByText('Balance insuficiente')).not.toBeInTheDocument();
   });
 
+  describe('with a wallet that holds another payment option', () => {
+    const twoOptions: CheckoutPaymentOption[] = [
+      ...paymentOptions,
+      { unique_asset_id: 'npolygon_t0xusdt', symbol: 'USDT', network: 'polygon' },
+    ];
+    const usdtBalance: ConnectedWalletBalance[] = [{ uniqueAssetId: 'npolygon_t0xusdt', balance: '50.00' }];
+
+    it('asks the host to switch to that asset', () => {
+      const onSelectAsset = vi.fn().mockResolvedValue(undefined);
+      renderPanel(usdtBalance, vi.fn(), { paymentOptions: twoOptions, onSelectAsset });
+
+      expect(onSelectAsset).toHaveBeenCalledWith('npolygon_t0xusdt');
+    });
+
+    it('keeps the asset of a locked session and says why', () => {
+      const onSelectAsset = vi.fn().mockResolvedValue(undefined);
+      renderPanel(usdtBalance, vi.fn(), { paymentOptions: twoOptions, onSelectAsset, assetLocked: true });
+
+      expect(onSelectAsset).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: /Pagar 12.5 USDC/ })).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('no se puede cambiar de token');
+    });
+  });
+
   it('replaces the pay button with the tx hash and an explorer link once a transaction was sent', () => {
     renderPanel(undefined, vi.fn(), {
       lastTxHash: '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd',

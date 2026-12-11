@@ -195,6 +195,32 @@ sends it, for every status: the widget decides between the shopper's own result 
 terminal screen. A host that draws a screen itself applies the same rule by passing
 `sessionStatus` to `resolvePaymentLinkTerminal`.
 
+#### A token that cannot be changed (`assetLocked`)
+
+Every opener of a single-use link shares its one attempt. Once that attempt has an address,
+core-api keeps its asset: a change of token answers 200 with the attempt as it was. The widget
+cannot tell, because `onSelectAsset` resolves either way. The host can: the `manual_transfer`
+it gets back is not in the asset it sent.
+
+```tsx
+<HostedCheckoutWidget
+  session={session}
+  checkoutUrl={window.location.href}
+  onSelectAsset={async (assetId) => {
+    const updated = await selectAsset(assetId);
+    setAssetLocked(keptAnotherAsset(updated, assetId));
+    await refetch();
+  }}
+  assetLocked={assetLocked}
+/>
+```
+
+While `assetLocked` is set and the session has a `manual_transfer`, the token and network
+steps are not offered, a connected wallet is not asked to switch asset, and a note says the
+token cannot be changed. Clear it when the session is replaced: the next attempt starts with
+no asset. Without the prop, the steps above the transfer still name the token and network of
+the transfer, not the ones that were tapped.
+
 ### `CountdownTimer`
 
 Counts down in real time to a payment expiration timestamp. Changes color to amber at ≤ 2 min and red at ≤ 1 min. Calls `onExpire` exactly once at zero.
