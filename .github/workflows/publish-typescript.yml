@@ -3,8 +3,9 @@ name: Publish — TypeScript SDK
 # Publishes to npm when a TypeScript SDK GitHub Release is published, or on
 # manual dispatch (e.g. to retry after a failed publish).
 #
-# Requires a valid NPM_TOKEN secret with publish access to @fluxisus/sdk, or
-# npm Trusted Publishing linked to this repo (see README).
+# Authenticates with npm Trusted Publishing (OIDC) when @fluxisus/sdk has this
+# workflow as a trusted publisher on npmjs.com, and falls back to the NPM_TOKEN
+# secret otherwise (see README, "Publishing to npm").
 
 on:
   release:
@@ -40,10 +41,9 @@ jobs:
           node-version: 22
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Verify npm authentication
-        run: npm whoami
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - name: Update npm
+        run: npm install -g npm@^11.5.1
 
       - name: Install dependencies
         run: npm ci
@@ -57,6 +57,8 @@ jobs:
           FLUXIS_API_KEY: ${{ secrets.FLUXIS_API_KEY }}
           FLUXIS_API_SECRET: ${{ secrets.FLUXIS_API_SECRET }}
 
+      # npm authenticates with OIDC first and only then with the token, and attaches provenance
+      # by itself when it publishes through OIDC.
       - name: Publish to npm
         run: npm publish --access public --provenance
         env:

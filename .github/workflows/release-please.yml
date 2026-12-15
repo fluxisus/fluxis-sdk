@@ -135,6 +135,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # Lets npm trade a GitHub OIDC token for publish rights (trusted publishing).
+      id-token: write
     steps:
       - uses: actions/checkout@v5
 
@@ -142,6 +144,10 @@ jobs:
         with:
           node-version: 22
           registry-url: 'https://registry.npmjs.org'
+
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - name: Update npm
+        run: npm install -g npm@^11.5.1
 
       - name: Install dependencies
         run: npm ci
@@ -161,6 +167,10 @@ jobs:
       # documented in the package README. To stage a release again rather than ship it straight
       # away, add `--tag next` back and promote deliberately with:
       #   npm dist-tag add @fluxisus/react@<version> latest
+      #
+      # npm authenticates with OIDC first and only then with the token. The token is the fallback
+      # for a package whose trusted publisher is not set up on npmjs.com yet; once a release has
+      # gone out without it, delete the NPM_TOKEN secret (see README, "Publishing to npm").
       - name: Publish to npm
         run: npm publish --workspace=packages/frontend/react --access public
         env:
