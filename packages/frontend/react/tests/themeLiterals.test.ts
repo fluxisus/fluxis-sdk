@@ -23,7 +23,7 @@ const FIXED_COLORS: Record<string, string[]> = {
   'components/FluxisQrCode.tsx': ['#19323a', '#ffffff'],
   // Brand colors of networks and tokens, each a dot inside its own pill.
   'components/checkout/ManualTransferContent.tsx': [
-    '#7b3fe4', '#0052ff', '#627eea', '#2d374b', '#ff0420',
+    '#7b3fe4', '#0052ff', '#627eea', '#2d374b', '#e84142', '#ff0420',
     '#26a17b', '#2775ca', '#8247e5', '#f5ac37',
   ],
   // White behind third-party app logos, which are drawn for a white background.

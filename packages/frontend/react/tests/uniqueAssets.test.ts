@@ -75,6 +75,50 @@ const RAW = [
     token_image_url: 'https://assets.fluxis.us/tokens/wBRL.svg',
     network_image_url: 'https://assets.fluxis.us/networks/framed-logos/base.png',
   },
+  {
+    unique_asset_id: 'narbitrum_t0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+    token_symbol: 'USDC',
+    network: 'arbitrum',
+    network_name: 'Arbitrum One',
+    token_address: '0xaf88d065e77c8cC2239327C5EDb3A432268e5831',
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdc.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/arbitrum.png',
+  },
+  {
+    unique_asset_id: 'navalanche_t0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E',
+    token_symbol: 'USDC',
+    network: 'avalanche',
+    network_name: 'Avalanche C-Chain',
+    token_address: '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E',
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdc.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/avalanche.png',
+  },
+  {
+    unique_asset_id: 'narbitrum_t0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9',
+    token_symbol: 'USDT',
+    network: 'arbitrum',
+    network_name: 'Arbitrum One',
+    token_address: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9',
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdt.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/arbitrum.png',
+  },
+  {
+    unique_asset_id: 'navalanche_t0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7',
+    token_symbol: 'USDT',
+    network: 'avalanche',
+    network_name: 'Avalanche C-Chain',
+    token_address: '0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7',
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdt.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/avalanche.png',
+  },
 ];
 
 describe('uniqueAssets', () => {
@@ -88,7 +132,8 @@ describe('uniqueAssets', () => {
   it('dedupes by token_symbol and puts USDT/USDC first', () => {
     const tokens = uniqueTokens(assets);
     expect(tokens.map((token) => token.symbol)).toEqual(['USDT', 'USDC', 'ARGt', 'wARS', 'wBRL']);
-    expect(tokens.find((token) => token.symbol === 'USDC')?.assets).toHaveLength(2);
+    expect(tokens.find((token) => token.symbol === 'USDC')?.assets).toHaveLength(4);
+    expect(tokens.find((token) => token.symbol === 'USDT')?.assets).toHaveLength(3);
   });
 
   it('sorts remaining symbols alphabetically after the USD stables', () => {
@@ -112,10 +157,22 @@ describe('uniqueAssets', () => {
 
   it('lists each network once for a selected symbol', () => {
     const networks = networksForSymbol(assets, 'USDC');
-    expect(networks.map((item) => item.network)).toEqual(['base', 'polygon']);
+    expect(networks.map((item) => item.network)).toEqual([
+      'arbitrum',
+      'avalanche',
+      'base',
+      'polygon',
+    ]);
     expect(networks.find((item) => item.network === 'polygon')?.asset.unique_asset_id).toBe(
       'npolygon_t0xusdc',
     );
+    expect(networks.find((item) => item.network === 'arbitrum')?.imageUrl).toContain('arbitrum.png');
+    expect(networks.find((item) => item.network === 'avalanche')?.imageUrl).toContain('avalanche.png');
+  });
+
+  it('lists Arbitrum One and Avalanche C-Chain for USDT as well', () => {
+    const networks = networksForSymbol(assets, 'USDT');
+    expect(networks.map((item) => item.network)).toEqual(['arbitrum', 'avalanche', 'polygon']);
   });
 
   it('intersects the catalog with session payment_options', () => {

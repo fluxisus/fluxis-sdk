@@ -38,13 +38,13 @@ export const EVM_CHAINS: Record<string, EvmChain> = {
     blockExplorerUrls: ['https://polygonscan.com'],
   },
   avalanche: {
-    network: "avalanche",
+    network: 'avalanche',
     chainId: 43114,
     chainName: 'Avalanche C-Chain',
     rpcUrls: ['https://avalanche-c-chain-rpc.publicnode.com'],
     nativeCurrency: { name: 'AVAX', symbol: 'AVAX', decimals: 18 },
-    blockExplorerUrls: ['https://snowscan.xyz'],
-  }
+    blockExplorerUrls: ['https://snowtrace.io'],
+  },
 };
 
 export function chainForNetwork(network: string): EvmChain | undefined {

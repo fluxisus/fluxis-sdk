@@ -24,6 +24,26 @@ const PAYMENT_OPTIONS = [
     symbol: "wARS",
     network: "base",
   },
+  {
+    unique_asset_id: "narbitrum_t0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+    symbol: "USDC",
+    network: "arbitrum",
+  },
+  {
+    unique_asset_id: "narbitrum_t0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+    symbol: "USDT",
+    network: "arbitrum",
+  },
+  {
+    unique_asset_id: "navalanche_t0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+    symbol: "USDC",
+    network: "avalanche",
+  },
+  {
+    unique_asset_id: "navalanche_t0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7",
+    symbol: "USDT",
+    network: "avalanche",
+  },
 ];
 
 export const MAP_ASSET: Record<string, { symbol: string; network: string }> = {
@@ -42,6 +62,22 @@ export const MAP_ASSET: Record<string, { symbol: string; network: string }> = {
   npolygon_t0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359: {
     symbol: "USDC",
     network: "polygon",
+  },
+  narbitrum_t0xaf88d065e77c8cC2239327C5EDb3A432268e5831: {
+    symbol: "USDC",
+    network: "arbitrum",
+  },
+  narbitrum_t0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9: {
+    symbol: "USDT",
+    network: "arbitrum",
+  },
+  navalanche_t0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E: {
+    symbol: "USDC",
+    network: "avalanche",
+  },
+  navalanche_t0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7: {
+    symbol: "USDT",
+    network: "avalanche",
   },
 };
 

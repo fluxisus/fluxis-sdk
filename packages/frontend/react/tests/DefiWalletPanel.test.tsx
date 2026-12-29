@@ -100,4 +100,21 @@ describe('ConnectedWalletPanel (via DefiWalletPanel)', () => {
       'https://polygonscan.com/tx/0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd',
     );
   });
+
+  it.each([
+    ['arbitrum', 'https://arbiscan.io/tx/'],
+    ['avalanche', 'https://snowtrace.io/tx/'],
+  ] as const)('links the sent %s transaction to its explorer', (network, prefix) => {
+    const txHash = '0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcd';
+    renderPanel(undefined, vi.fn(), {
+      lastTxHash: txHash,
+      paymentOptions: [{ unique_asset_id: `n${network}_t0xusdc`, symbol: 'USDC', network }],
+      manualTransfer: { ...manualTransfer, network },
+    });
+
+    expect(screen.getByRole('link', { name: /Ver en el explorador/ })).toHaveAttribute(
+      'href',
+      `${prefix}${txHash}`,
+    );
+  });
 });
