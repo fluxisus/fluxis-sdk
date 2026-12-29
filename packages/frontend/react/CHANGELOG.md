@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.12.0...react-sdk-v0.12.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **react:** show transfer deeplink apps as a tile in the mobile wallet grid ([#150](https://github.com/fluxisus/fluxis-sdk/issues/150)) ([c1a88ff](https://github.com/fluxisus/fluxis-sdk/commit/c1a88ff610451ba87b54d7d13c840d3a108d480e))
+
 ## [0.12.0](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.11.0...react-sdk-v0.12.0) (2026-12-29)
 
 
