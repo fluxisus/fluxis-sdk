@@ -44,7 +44,17 @@ export { defaultTheme, mergeTheme, themeToCssVariables } from './theme/theme.js'
 
 // Utils
 export { isValidNaspipToken, buildDeepLink } from './utils/naspip.js';
-export { resolveWalletLink, checkoutHostPath } from './hosted/resolveWalletLink.js';
+export {
+  resolveWalletLink,
+  checkoutHostPath,
+  hasTransferPlaceholders,
+  hasUnresolvedPlaceholders,
+} from './hosted/resolveWalletLink.js';
+export {
+  isTransferRequired,
+  isNaspipCompatible,
+  isAppSupportedForTransfer,
+} from './hosted/normalizeWalletCatalog.js';
 export {
   DEFAULT_FLUXIS_LOGO,
   DEFAULT_WALLETCONNECT_LOGO,
@@ -107,6 +117,7 @@ export type {
   ConnectedWalletBalance,
 } from './hosted/types.js';
 export type { DeeplinkQrCodeProps } from './hosted/DeeplinkQrCode.js';
+export type { TransferParams } from './hosted/resolveWalletLink.js';
 export type {
   UniqueAsset,
   UniqueToken,
@@ -121,3 +132,7 @@ export type {
   UsePaymentStatusOptions,
   UsePaymentStatusResult,
 } from './hooks/usePaymentStatus.js';
+export type {
+  UseWalletCatalogOptions,
+  UseWalletCatalogResult,
+} from './hosted/useWalletCatalog.js';

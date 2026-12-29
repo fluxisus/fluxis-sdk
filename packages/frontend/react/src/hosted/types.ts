@@ -11,6 +11,19 @@ export interface WalletCatalogAppRaw {
   google_play_url: string | null;
   deep_link: string;
   type: WalletKind;
+  /**
+   * Maps session network names to the wallet's own network identifiers.
+   * Required when `deep_link` contains `[NETWORK]`.
+   * Example: `{ "polygon": "POLYGON" }` for Lemon.me.
+   */
+  network_map?: Record<string, string>;
+  /**
+   * Session `network:asset` combinations this wallet supports, preferred first.
+   * Matching ignores case. Required when `deep_link` contains any of `[ADDRESS]`,
+   * `[NETWORK]`, `[ASSET]`, or `[AMOUNT]`. Before the session has a `manual_transfer`,
+   * the entry shows when a payment option matches, and tapping it selects the first match.
+   */
+  supported_transfers?: string[];
 }
 
 export interface WalletCatalogApp {
@@ -22,6 +35,10 @@ export interface WalletCatalogApp {
   googlePlayUrl: string | null;
   deepLink: string;
   type: WalletKind;
+  /** Camel-cased `network_map` from the raw catalog entry. */
+  networkMap?: Record<string, string>;
+  /** Camel-cased `supported_transfers` from the raw catalog entry. */
+  supportedTransfers?: string[];
 }
 
 export interface ConnectedWalletBalance {
