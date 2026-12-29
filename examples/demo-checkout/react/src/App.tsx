@@ -25,7 +25,7 @@ const KNOWN_WALLET_NAMES = ['metamask', 'rabby', 'trust', 'coinbase_wallet'];
 // Proxied through vite.config.ts's /cdn-assets route — the CDN doesn't send
 // Access-Control-Allow-Origin for this dev origin, so a direct fetch to
 // https://assets.fluxis.us gets CORS-blocked by the browser.
-const APPS_URL = '/cdn-assets/sdk-assets/compatible-apps-stg.json';
+const APPS_URL = '/cdn-assets/sdk-assets/compatible-apps-v2-stg.json';
 const UNIQUE_ASSETS_URL = '/cdn-assets/unique_asset_ids.json';
 
 interface LogEntry {

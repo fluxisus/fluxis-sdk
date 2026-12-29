@@ -50,7 +50,10 @@ export interface ConnectedWalletBalance {
 export interface HostedCheckoutWidgetProps extends CheckoutWidgetProps {
   /** Absolute URL of this checkout page, substituted into DEFI deep_link templates. */
   checkoutUrl: string;
-  /** Override the CDN catalog URL (staging vs production). */
+  /**
+   * Override the CDN catalog URL. Defaults to `WALLET_CATALOG_URL`; pass
+   * `WALLET_CATALOG_STG_URL` for staging. Only these two fall back to the unversioned catalog.
+   */
   appsUrl?: string;
   /** Override the unique-asset catalog URL (`unique_asset_ids.json`). */
   uniqueAssetsUrl?: string;
