@@ -221,6 +221,19 @@ token cannot be changed. Clear it when the session is replaced: the next attempt
 no asset. Without the prop, the steps above the transfer still name the token and network of
 the transfer, not the ones that were tapped.
 
+### Wallet catalog (`HostedCheckoutWidget`)
+
+`HostedCheckoutWidget` and `useWalletCatalog` load the wallet catalog from `WALLET_CATALOG_URL`
+(`https://assets.fluxis.us/sdk-assets/compatible-apps-v2.json`). For staging, pass
+`appsUrl={WALLET_CATALOG_STG_URL}` (`compatible-apps-v2-stg.json`).
+
+The v2 catalogs can include transfer deeplink apps such as Lemon. The unversioned
+`compatible-apps.json` stays in place for older SDKs and for consumers that only support
+`[NASPIP_TOKEN]`. `CompatibleApps` and the other "compatible with Fluxis" components keep using it.
+
+If one of the two v2 catalogs fails to load or has no usable entries, the SDK falls back to the
+unversioned catalog of the same environment. A custom `appsUrl` never falls back.
+
 ### `CountdownTimer`
 
 Counts down in real time to a payment expiration timestamp. Changes color to amber at ≤ 2 min and red at ≤ 1 min. Calls `onExpire` exactly once at zero.
