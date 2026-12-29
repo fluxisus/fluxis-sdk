@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.12.1...react-sdk-v0.12.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* **react:** leer el catálogo de billeteras versionado con fallback al anterior ([#157](https://github.com/fluxisus/fluxis-sdk/issues/157)) ([7b5abe5](https://github.com/fluxisus/fluxis-sdk/commit/7b5abe5ee47359da87adcc7b82095aad204280d2))
+
 ## [0.12.1](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.12.0...react-sdk-v0.12.1) (2026-12-29)
 
 
