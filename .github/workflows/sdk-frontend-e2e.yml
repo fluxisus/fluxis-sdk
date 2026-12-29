@@ -1,0 +1,25 @@
+name: SDK Frontend live e2e
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+jobs:
+  live-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Live catalog and checkout e2e
+        run: npm run test:e2e --workspace=packages/frontend/react
+
+      - name: Live chain RPC e2e
+        run: npm run test:e2e --workspace=packages/frontend/wallet-core

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chainForNetwork } from '../src/chains.js';
 
-const NATIVE_STABLES = [
+const STABLES = [
   {
     network: 'arbitrum',
     symbol: 'USDC',
@@ -9,7 +9,7 @@ const NATIVE_STABLES = [
   },
   {
     network: 'arbitrum',
-    symbol: 'USDT',
+    symbol: 'USDT (USD₮0)',
     address: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9',
   },
   {
@@ -51,8 +51,8 @@ describe('live Arbitrum One and Avalanche C-Chain', () => {
     20_000,
   );
 
-  it.each(NATIVE_STABLES)(
-    'finds native $symbol on $network with 6 decimals',
+  it.each(STABLES)(
+    'finds $symbol on $network with 6 decimals',
     async ({ network, address }) => {
       const chain = chainForNetwork(network);
       expect(chain).toBeDefined();

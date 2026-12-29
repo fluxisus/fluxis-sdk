@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+const liveE2e = Boolean(process.env.LIVE_E2E);
 
 export default defineConfig({
   plugins: [
@@ -18,5 +20,9 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
+    exclude: liveE2e
+      ? configDefaults.exclude
+      : [...configDefaults.exclude, '**/*.e2e.test.*'],
   },
 });
+
