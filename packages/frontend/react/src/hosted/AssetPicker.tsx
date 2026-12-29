@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StepIndicator } from '../components/checkout/StepIndicator.js';
 import type { CheckoutPaymentOption, ManualTransferData } from '../types.js';
 import { CountryFlag } from './CountryFlag.js';
@@ -152,6 +152,14 @@ export function AssetPicker({
   const [selectedNetwork, setSelectedNetwork] = useState<string | null>(manualTransfer?.network ?? null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState(false);
+
+  // A transfer can also arrive from outside this picker, e.g. when a wallet app selects the asset.
+  const hasTransfer = Boolean(manualTransfer?.wallet_address);
+  const hadTransferRef = useRef(hasTransfer);
+  useEffect(() => {
+    if (hasTransfer && !hadTransferRef.current) setStep('pay');
+    hadTransferRef.current = hasTransfer;
+  }, [hasTransfer]);
 
   const isLocked = Boolean(locked && manualTransfer?.wallet_address);
   const shownStep: FlowStep = isLocked ? 'pay' : step;
