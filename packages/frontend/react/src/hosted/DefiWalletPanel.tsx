@@ -13,7 +13,7 @@ import {
   isTransferRequired,
   toCompatibleApp,
 } from './normalizeWalletCatalog.js';
-import { canOfferTransferApp, OtherWalletsDivider, TransferAppButton, TransferAppSheet } from './TransferAppPay.js';
+import { canOfferTransferApp, TransferAppSheet } from './TransferAppPay.js';
 import type { ConnectedWalletBalance, WalletCatalogApp } from './types.js';
 import { useUniqueAssets } from './useUniqueAssets.js';
 import { findAsset } from './uniqueAssets.js';
@@ -165,12 +165,12 @@ export function DefiWalletPanel({
       type: 'DEFI',
     };
     const transferProps = { naspipToken, checkoutUrl, paymentOptions, manualTransfer, onSelectAsset, assetLocked };
-    const transferApps = [...cefiApps, ...apps].filter(
-      (app) => isTransferRequired(app) && canOfferTransferApp({ app, ...transferProps }),
-    );
+    // Transfer-deeplink apps are regular tiles in catalog order. They need no NASPIP token.
+    const showOnMobile = (app: WalletCatalogApp, otherwise: boolean) =>
+      isTransferRequired(app) ? canOfferTransferApp({ app, ...transferProps }) : otherwise;
     const mobileApps = [
-      ...(hasFluxis ? cefiApps.filter((app) => !isTransferRequired(app)) : []),
-      ...apps.filter((app) => !isTransferRequired(app)),
+      ...cefiApps.filter((app) => showOnMobile(app, hasFluxis)),
+      ...apps.filter((app) => showOnMobile(app, true)),
       otherWalletsApp,
     ];
     const sheetApp = [...cefiApps, ...apps].find((app) => app.name === transferSheetFor);
@@ -191,18 +191,13 @@ export function DefiWalletPanel({
         <p style={{ ...legendStyle, fontWeight: 600, color: 'var(--fluxis-color-fg, #0f172a)' }}>
           Elegí con qué pagar
         </p>
-        {transferApps.map((app) => (
-          <TransferAppButton
-            key={app.name}
-            app={app}
-            {...transferProps}
-            onClick={() => setTransferSheetFor(app.name)}
-          />
-        ))}
-        {transferApps.length > 0 ? <OtherWalletsDivider /> : null}
         <WalletGrid
           apps={mobileApps}
           onSelect={(app) => {
+            if (isTransferRequired(app)) {
+              setTransferSheetFor(app.name);
+              return;
+            }
             if (app.type === 'CEFI') {
               const link = buildWalletLink(app, { naspipToken });
               if (link) window.location.assign(link);

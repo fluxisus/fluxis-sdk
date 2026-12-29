@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DefiWalletPanel } from '../src/hosted/DefiWalletPanel.js';
 import type { CheckoutPaymentOption, ConnectedWalletInfo, ManualTransferData } from '../src/types.js';
@@ -136,7 +136,7 @@ describe('transfer deeplink tile on mobile', () => {
     );
   }
 
-  const lemonButton = { name: /Pagar con lemon/ };
+  const lemonButton = { name: 'lemon' };
   const openLink = () => screen.findByRole('link', { name: 'Abrir lemon' });
 
   it('links to the filled URL when the session already has a supported transfer', async () => {
@@ -174,10 +174,10 @@ describe('transfer deeplink tile on mobile', () => {
   it('preselects the preferred asset and lets the payer switch', async () => {
     const onSelect = vi.fn().mockResolvedValue(undefined);
     render(<Host onSelect={onSelect} />);
-    expect(screen.getByText('Abrí la app y pagá con USDT o USDC en Polygon')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', lemonButton));
     expect(onSelect).toHaveBeenCalledWith('npolygon_t0xusdt');
     expect(await openLink()).toHaveAttribute('href', lemonUrl('USDT'));
+    expect(screen.getByText('Elegí con qué moneda vas a pagar en Polygon')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /USDC/ }));
     await waitFor(() =>
@@ -187,6 +187,72 @@ describe('transfer deeplink tile on mobile', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('sits in the wallet grid in catalog order, without a separate card', () => {
+    const defi = ['metamask', 'trustwallet', 'phantom', 'base'].map(
+      (name): WalletCatalogApp => ({ ...makeCefiApp(name, 'https://example.com/?u=[CHECKOUT_URL]'), type: 'DEFI' }),
+    );
+    render(<DefiWalletPanel {...props} apps={defi} paymentOptions={[usdt]} onSelectAsset={vi.fn()} />);
+    const tile = screen.getByRole('button', lemonButton);
+    const tiles = within(tile.parentElement!).getAllByRole('button').map((button) => button.textContent);
+    expect(tiles).toEqual(['belo', 'lemon', 'metamask', 'trustwallet', 'phantom', 'base', 'Otras wallets']);
+    expect(screen.queryByText(/Pagar con lemon/)).toBeNull();
+    expect(screen.queryByText(/otra billetera/)).toBeNull();
+  });
+
+  it('shows only the amount and mentions the fee of the app', async () => {
+    render(<DefiWalletPanel {...props} manualTransfer={manualTransfer} />);
+    fireEvent.click(screen.getByRole('button', lemonButton));
+    await openLink();
+    const option = within(screen.getByRole('radio'));
+    expect(option.getByText('12.5')).toBeInTheDocument();
+    expect(option.getAllByText('USDC')).toHaveLength(1);
+    expect(
+      screen.getByText('Te llevamos a la app de lemon con el monto y la dirección ya cargados. No incluye la comisión de lemon.'),
+    ).toBeInTheDocument();
+  });
+
+  it('lists every supported network in a scrollable list, with labels from the assets data', async () => {
+    const multi: WalletCatalogApp = {
+      ...lemonApp,
+      networkMap: { polygon: 'POLYGON', base: 'BASE' },
+      supportedTransfers: ['polygon:USDT', 'polygon:USDC', 'base:USDC'],
+    };
+    const tron: CheckoutPaymentOption = { unique_asset_id: 'ntron_t0xusdt', symbol: 'USDT', network: 'tron' };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { unique_asset_id: 'npolygon_t0xusdt', token_symbol: 'USDT', network: 'polygon', network_name: 'Polygon PoS' },
+        ],
+      }),
+    );
+    try {
+      render(
+        <DefiWalletPanel
+          {...props}
+          cefiApps={[multi]}
+          assetsUrl="https://example.com/multi-network-assets.json"
+          paymentOptions={[base, tron, usdc, usdt]}
+          onSelectAsset={vi.fn().mockResolvedValue(undefined)}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', lemonButton));
+      expect(screen.getByText('Elegí la moneda y la red')).toBeInTheDocument();
+      const list = screen.getByRole('radiogroup', { name: 'Moneda y red' });
+      expect(list.style.overflowY).toBe('auto');
+      expect(within(list).queryByRole('button')).toBeNull();
+      expect(await within(list).findAllByText('Polygon PoS')).toHaveLength(2);
+      expect(within(list).getAllByRole('radio').map((radio) => radio.textContent)).toEqual([
+        'USDTPolygon PoS',
+        'USDCPolygon PoS',
+        'USDCBase',
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('offers only the current asset when it is locked', () => {

@@ -47,18 +47,6 @@ export function canOfferTransferApp(props: TransferAppProps): boolean {
   return Boolean(props.onSelectAsset) && supportedPaymentOptions(props.app, props.paymentOptions).length > 0;
 }
 
-function joinWithOr(items: string[]): string {
-  return items.length > 1 ? `${items.slice(0, -1).join(', ')} o ${items[items.length - 1]}` : (items[0] ?? '');
-}
-
-function describePairs(pairs: { symbol: string; network: string }[]): string {
-  const networks = [...new Set(pairs.map((pair) => capitalizeFirst(pair.network.toLowerCase())))];
-  const symbols = [...new Set(pairs.map((pair) => pair.symbol))];
-  return networks.length === 1
-    ? `${joinWithOr(symbols)} en ${networks[0]}`
-    : joinWithOr(pairs.map((pair) => `${pair.symbol} en ${capitalizeFirst(pair.network)}`));
-}
-
 function choosableOptions(props: TransferAppProps): CheckoutPaymentOption[] {
   const { app, paymentOptions, manualTransfer, onSelectAsset, assetLocked } = props;
   const options = onSelectAsset ? supportedPaymentOptions(app, paymentOptions) : [];
@@ -74,57 +62,6 @@ function choosableOptions(props: TransferAppProps): CheckoutPaymentOption[] {
     ];
   }
   return options;
-}
-
-/** Full-width button above the wallet grid for a transfer-deeplink app such as Lemon. */
-export function TransferAppButton({ onClick, ...props }: TransferAppProps & { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      data-testid={`transfer-app-${props.app.name}`}
-      onClick={onClick}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75rem',
-        width: '100%',
-        boxSizing: 'border-box',
-        margin: '0 0 0.875rem',
-        padding: '0.7rem 0.875rem',
-        border: `1.5px solid ${BORDER}`,
-        borderRadius: RADIUS,
-        background: BG,
-        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-        cursor: 'pointer',
-        fontFamily: 'inherit',
-        textAlign: 'left',
-      }}
-    >
-      <img src={props.app.imageUrl} alt="" width={40} height={40} style={logoStyle} />
-      <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, minWidth: 0 }}>
-        <span style={{ fontSize: '0.9375rem', fontWeight: 600, color: FG, lineHeight: 1.2 }}>
-          Pagar con {props.app.displayName}
-        </span>
-        <span style={{ fontSize: '0.75rem', color: MUTED, lineHeight: 1.3 }}>
-          Abrí la app y pagá con {describePairs(choosableOptions(props))}
-        </span>
-      </span>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={MUTED} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M9 18l6-6-6-6" />
-      </svg>
-    </button>
-  );
-}
-
-export function OtherWalletsDivider() {
-  const line: CSSProperties = { flex: 1, height: '1px', background: BORDER };
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0 0 0.75rem', color: MUTED, fontSize: '0.75rem' }}>
-      <span style={line} />
-      <span>o elegí otra billetera</span>
-      <span style={line} />
-    </div>
-  );
 }
 
 /**
@@ -203,7 +140,22 @@ export function TransferAppSheet({
   }, []);
 
   const networks = [...new Set(options.map((option) => option.network.toLowerCase()))];
-  const where = networks.length === 1 ? ` en ${capitalizeFirst(networks[0]!)}` : '';
+  const multipleNetworks = networks.length > 1;
+  const heading =
+    options.length <= 1
+      ? 'Vas a pagar con'
+      : multipleNetworks
+        ? 'Elegí la moneda y la red'
+        : `Elegí con qué moneda vas a pagar en ${capitalizeFirst(networks[0]!)}`;
+
+  // The label comes from the assets data, falling back to the option's own network.
+  const networkLabel = (option: CheckoutPaymentOption) => {
+    const network = option.network.toLowerCase();
+    const sameNetwork = assets.filter((asset) => asset.network.toLowerCase() === network);
+    const match =
+      sameNetwork.find((asset) => asset.token_symbol.toLowerCase() === option.symbol.toLowerCase()) ?? sameNetwork[0];
+    return match?.network_name || capitalizeFirst(network);
+  };
   const ready = Boolean(link) && !pendingId;
   const title = `Pagar con ${app.displayName}`;
 
@@ -225,6 +177,8 @@ export function TransferAppSheet({
           width: '100%',
           maxWidth: '32rem',
           maxHeight: '90vh',
+          display: 'flex',
+          flexDirection: 'column',
           overflowY: 'auto',
           boxSizing: 'border-box',
           padding: '0.625rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px))',
@@ -235,8 +189,8 @@ export function TransferAppSheet({
           fontFamily: 'var(--fluxis-font-family, system-ui, -apple-system, sans-serif)',
         }}
       >
-        <div style={{ width: '40px', height: '4px', borderRadius: '9999px', background: BORDER, margin: '0 auto 0.875rem' }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ flexShrink: 0, width: '40px', height: '4px', borderRadius: '9999px', background: BORDER, margin: '0 auto 0.875rem' }} />
+        <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <img src={app.imageUrl} alt="" width={36} height={36} style={logoStyle} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '1.0625rem', fontWeight: 700 }}>{title}</div>
@@ -264,11 +218,25 @@ export function TransferAppSheet({
           </button>
         </div>
 
-        <p style={{ margin: '0.875rem 0 0.625rem', fontSize: '0.8125rem', fontWeight: 600 }}>
-          {options.length > 1 ? `Elegí con qué moneda vas a pagar${where}` : 'Vas a pagar con'}
+        <p style={{ flexShrink: 0, margin: '0.875rem 0 0.625rem', fontSize: '0.8125rem', fontWeight: 600 }}>
+          {heading}
         </p>
 
-        <div role="radiogroup" aria-label="Moneda" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <div
+          role="radiogroup"
+          aria-label={multipleNetworks ? 'Moneda y red' : 'Moneda'}
+          // Only the options scroll, so the header and the button to open the app stay in view.
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.5rem',
+            flex: '0 1 auto',
+            minHeight: '4.5rem',
+            maxHeight: '16.5rem',
+            overflowY: 'auto',
+            overscrollBehavior: 'contain',
+          }}
+        >
           {options.map((option) => {
             const isPending = pendingId === option.unique_asset_id;
             const checked = pendingId ? isPending : sameOption(option, manualTransfer);
@@ -284,6 +252,7 @@ export function TransferAppSheet({
                   if (!checked) select(option.unique_asset_id);
                 }}
                 style={{
+                  flexShrink: 0,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.75rem',
@@ -316,15 +285,12 @@ export function TransferAppSheet({
                 <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1, minWidth: 0 }}>
                   <span style={{ fontSize: '0.9375rem', fontWeight: 600 }}>{option.symbol}</span>
                   <span style={{ fontSize: '0.75rem', color: MUTED }}>
-                    {asset?.network_name || capitalizeFirst(option.network)}
+                    {networkLabel(option)}
                   </span>
                 </span>
                 {checked && !pendingId && manualTransfer ? (
-                  <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
-                    <span style={{ fontSize: '0.875rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                      {manualTransfer.crypto_amount}
-                    </span>
-                    <span style={{ fontSize: '0.6875rem', color: MUTED }}>{manualTransfer.crypto_asset}</span>
+                  <span style={{ fontSize: '0.875rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                    {manualTransfer.crypto_amount}
                   </span>
                 ) : null}
                 <span
@@ -343,10 +309,14 @@ export function TransferAppSheet({
           })}
         </div>
 
-        {locked ? <LockedAssetNote /> : null}
+        {locked ? (
+          <div style={{ flexShrink: 0 }}>
+            <LockedAssetNote />
+          </div>
+        ) : null}
 
         {failedId && !pendingId ? (
-          <p role="alert" style={{ margin: '0.75rem 0 0', fontSize: '0.8125rem', color: 'var(--fluxis-color-danger, #dc2626)', textAlign: 'center' }}>
+          <p role="alert" style={{ flexShrink: 0, margin: '0.75rem 0 0', fontSize: '0.8125rem', color: 'var(--fluxis-color-danger, #dc2626)', textAlign: 'center' }}>
             No pudimos preparar tu pago con {app.displayName}. Intentá de nuevo.
           </p>
         ) : null}
@@ -364,8 +334,9 @@ export function TransferAppSheet({
             Preparando tu pago…
           </button>
         )}
-        <p style={{ margin: '0.625rem 0 0', textAlign: 'center', fontSize: '0.75rem', color: MUTED }}>
-          Te llevamos a la app de {app.displayName} con el monto y la dirección ya cargados.
+        <p style={{ flexShrink: 0, margin: '0.625rem 0 0', textAlign: 'center', fontSize: '0.75rem', color: MUTED }}>
+          Te llevamos a la app de {app.displayName} con el monto y la dirección ya cargados. No incluye la comisión de{' '}
+          {app.displayName}.
         </p>
       </div>
     </div>
@@ -377,6 +348,7 @@ const logoStyle: CSSProperties = { borderRadius: scaledRadius(2, 3), objectFit: 
 function openStyle(disabled: boolean): CSSProperties {
   return {
     display: 'flex',
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
