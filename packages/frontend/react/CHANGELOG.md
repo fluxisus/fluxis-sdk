@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.11.0...react-sdk-v0.12.0) (2026-12-29)
+
+
+### Features
+
+* **react:** support transfer deeplink apps such as Lemon on mobile ([#115](https://github.com/fluxisus/fluxis-sdk/issues/115)) ([efa78fc](https://github.com/fluxisus/fluxis-sdk/commit/efa78fc58b4202404addd5ed4931c5d4cda127b0))
+
 ## [0.11.0](https://github.com/fluxisus/fluxis-sdk/compare/react-sdk-v0.10.0...react-sdk-v0.11.0) (2026-12-11)
 
 
