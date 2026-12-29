@@ -4,8 +4,12 @@ import {
   ConfirmingScreen,
   CompletedScreen,
   ExpiredScreen,
+  PaymentLinkPaidScreen,
+  PaymentLinkUnavailableScreen,
+  UnderpaidScreen,
 } from '../components/checkout/StatusScreens.js';
 import { useServerTimeOffset } from '../hooks/useServerTimeOffset.js';
+import { readPaymentLinkStatus, resolvePaymentLinkTerminal } from '../paymentLink.js';
 import { isCheckoutSessionPastExpiry } from '../utils/checkoutExpiry.js';
 import { HostedPendingScreen } from './HostedPendingScreen.js';
 import type { HostedCheckoutWidgetProps } from './types.js';
@@ -46,6 +50,8 @@ export function HostedCheckoutWidget({
   onDisconnectWallet,
   walletBalances,
   isLoadingWalletBalances,
+  assetLocked,
+  paymentLinkError,
   className,
   style,
 }: HostedCheckoutWidgetProps) {
@@ -61,6 +67,38 @@ export function HostedCheckoutWidget({
     }
   }, [session.expires_at, offsetMs]);
 
+  // Checked before every status screen, including the expiry overlay. A link that is already
+  // paid or no longer available must not fall through to the payment form or to "Pago vencido".
+  // A session that already sent a payment keeps its own screen. `active` and a missing field
+  // leave the routing below unchanged.
+  const linkTerminal = resolvePaymentLinkTerminal({
+    linkStatus: readPaymentLinkStatus(session),
+    errorCode: paymentLinkError,
+    sessionStatus: session.status,
+  });
+
+  if (linkTerminal === 'paid') {
+    return (
+      <PaymentLinkPaidScreen
+        session={session}
+        returnUrl={session.return_url}
+        className={className}
+        style={mergedStyle}
+      />
+    );
+  }
+
+  if (linkTerminal === 'unavailable') {
+    return (
+      <PaymentLinkUnavailableScreen
+        session={session}
+        returnUrl={session.return_url}
+        className={className}
+        style={mergedStyle}
+      />
+    );
+  }
+
   if (session.status === 'confirming') {
     return <ConfirmingScreen session={session} className={className} style={mergedStyle} />;
   }
@@ -68,6 +106,19 @@ export function HostedCheckoutWidget({
   if (session.status === 'completed') {
     return (
       <CompletedScreen
+        session={session}
+        returnUrl={session.return_url}
+        className={className}
+        style={mergedStyle}
+      />
+    );
+  }
+
+  // Checked before the expiry overlay: a detected short payment stays on this screen even after
+  // expires_at, including when forceExpired was already latched on a previous pending render.
+  if (session.status === 'underpaid') {
+    return (
+      <UnderpaidScreen
         session={session}
         returnUrl={session.return_url}
         className={className}
@@ -109,6 +160,7 @@ export function HostedCheckoutWidget({
       onDisconnectWallet={onDisconnectWallet}
       walletBalances={walletBalances}
       isLoadingWalletBalances={isLoadingWalletBalances}
+      assetLocked={assetLocked}
       onExpiredTimeout={() => setForceExpired(true)}
       className={className}
       style={style}

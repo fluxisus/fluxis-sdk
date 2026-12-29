@@ -48,7 +48,7 @@ export function CompatibleAppsPopover({
         transform: endAligned ? undefined : 'translateX(-50%)',
         background: 'var(--fluxis-color-bg, #ffffff)',
         border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--fluxis-radius, 0.75rem)',
         boxShadow: '0 8px 24px rgba(0,0,0,0.10)',
         padding: '0.875rem 1rem',
         minWidth: '15.5rem',

@@ -38,6 +38,11 @@ packages/frontend/react/
 4. **Peer deps** — `react` and `react-dom` are peers, not bundled.
 5. **Minimal deps** — only `qrcode.react` at runtime.
 6. **Theming** — prop override > CSS var from provider > `defaultTheme`.
+7. **No fixed colors or corners on the widget background** — whatever is painted on it reads
+   `var(--fluxis-*)`, with `tint()` and `scaledRadius()` from `src/theme/css.ts` for a
+   translucent color or a smaller corner. A theme with a dark `colorBg` otherwise shows the
+   literal as a white patch or as unreadable text. `tests/themeLiterals.test.ts` fails on a new
+   literal; a surface with colors of its own (a logo backing, a network dot) goes in its list.
 
 ## Build & Test
 

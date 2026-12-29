@@ -5,7 +5,7 @@ import { capitalizeFirst, truncateAddress } from '../utils/checkoutFormat.js';
 import { explorerTxUrl } from '../utils/blockExplorer.js';
 import { DEFAULT_WALLETCONNECT_LOGO, FLUXIS_MARK_LOGO } from '../utils/logo.js';
 import type { CheckoutPaymentOption, ConnectedWalletInfo, ManualTransferData } from '../types.js';
-import { AssetPicker } from './AssetPicker.js';
+import { AssetPicker, LockedAssetNote } from './AssetPicker.js';
 import { DeeplinkQrCode } from './DeeplinkQrCode.js';
 import { isAppSupportedForTransfer, isNaspipCompatible, toCompatibleApp } from './normalizeWalletCatalog.js';
 import { resolveWalletLink } from './resolveWalletLink.js';
@@ -13,6 +13,7 @@ import type { TransferParams } from './resolveWalletLink.js';
 import type { ConnectedWalletBalance, WalletCatalogApp } from './types.js';
 import { useUniqueAssets } from './useUniqueAssets.js';
 import { findAsset } from './uniqueAssets.js';
+import { scaledRadius } from '../theme/css.js';
 
 export const OTHER_WALLETS_ID = 'other-wallets';
 export const FLUXIS_OPTION_ID = 'fluxis';
@@ -51,6 +52,8 @@ export interface DefiWalletPanelProps {
   /** `session.manual_transfer` — once resolved, the connected-wallet view shows a "Pagar" button. */
   manualTransfer?: ManualTransferData;
   onSelectAsset?: (assetId: string) => Promise<void>;
+  /** See `HostedCheckoutWidgetProps.assetLocked`. */
+  assetLocked?: boolean;
   onPayWithWallet?: () => Promise<void>;
   isPayingWithWallet?: boolean;
   payWithWalletError?: string;
@@ -77,6 +80,7 @@ export function DefiWalletPanel({
   isLoadingWalletBalances,
   manualTransfer,
   onSelectAsset,
+  assetLocked,
   onPayWithWallet,
   isPayingWithWallet,
   payWithWalletError,
@@ -128,6 +132,7 @@ export function DefiWalletPanel({
         isLoadingWalletBalances={isLoadingWalletBalances}
         manualTransfer={manualTransfer}
         onSelectAsset={onSelectAsset}
+        assetLocked={assetLocked}
         onPayWithWallet={onPayWithWallet}
         isPayingWithWallet={isPayingWithWallet}
         payWithWalletError={payWithWalletError}
@@ -403,6 +408,7 @@ interface ConnectedWalletPanelProps {
   isLoadingWalletBalances?: boolean;
   manualTransfer?: ManualTransferData;
   onSelectAsset?: (assetId: string) => Promise<void>;
+  assetLocked?: boolean;
   onPayWithWallet?: () => Promise<void>;
   isPayingWithWallet?: boolean;
   payWithWalletError?: string;
@@ -436,7 +442,7 @@ function WalletAvatar({ label }: { label?: string }) {
         style={{
           width: '2.25rem',
           height: '2.25rem',
-          borderRadius: '0.625rem',
+          borderRadius: scaledRadius(5, 6),
           background: avatarColor(text),
           display: 'inline-flex',
           alignItems: 'center',
@@ -459,7 +465,7 @@ function WalletAvatar({ label }: { label?: string }) {
           width: '0.625rem',
           height: '0.625rem',
           borderRadius: '50%',
-          background: '#22c55e',
+          background: 'var(--fluxis-color-success, #22c55e)',
           border: '2px solid var(--fluxis-color-bg, #ffffff)',
         }}
       />
@@ -603,6 +609,7 @@ function ConnectedWalletPanel({
   isLoadingWalletBalances,
   manualTransfer,
   onSelectAsset,
+  assetLocked,
   onPayWithWallet,
   isPayingWithWallet,
   payWithWalletError,
@@ -630,15 +637,18 @@ function ConnectedWalletPanel({
       Number.parseFloat(matchedBalance.balance ?? -1) <= Number.parseFloat(manualTransfer.crypto_amount),
   );
 
+  // A locked session pays with the asset it has: asking for the wallet's best one changes nothing.
+  const isLocked = Boolean(assetLocked && manualTransfer);
+
   useEffect(() => {
-    if (!autoSelectId || !onSelectAsset) return;
+    if (!autoSelectId || !onSelectAsset || isLocked) return;
     if (manualTransfer && asset?.unique_asset_id === autoSelectId) return;
     if (autoSelectedIdRef.current === autoSelectId) return;
     autoSelectedIdRef.current = autoSelectId;
 
     setError(false);
     onSelectAsset(autoSelectId).catch(() => setError(true));
-  }, [manualTransfer, autoSelectId, onSelectAsset, asset]);
+  }, [manualTransfer, autoSelectId, onSelectAsset, asset, isLocked]);
 
   return (
     <div style={{ width: '100%' }}>
@@ -693,6 +703,7 @@ function ConnectedWalletPanel({
           </button>
           {insufficientBalance && <p style={connectedErrorStyle}>Balance insuficiente</p>}
           {payWithWalletError && <p style={connectedErrorStyle}>{payWithWalletError}</p>}
+          {isLocked && <LockedAssetNote />}
         </>
       ) : isLoadingWalletBalances ? (
         <LoadingRow text="Buscando tus saldos…" />
@@ -835,7 +846,7 @@ function WalletGrid({
         justifyContent: centerLastRow ? 'center' : 'flex-start',
         gap: '0.5rem',
         background: 'var(--fluxis-color-border, #e2e8f0)',
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--fluxis-radius, 0.75rem)',
         padding: '0.75rem',
       }}
     >
@@ -857,7 +868,7 @@ function WalletGrid({
               border: selected
                 ? '1.5px solid var(--fluxis-color-primary, #2563eb)'
                 : '1.5px solid transparent',
-              borderRadius: '0.625rem',
+              borderRadius: scaledRadius(5, 6),
               background: 'var(--fluxis-color-bg, #ffffff)',
               cursor: 'pointer',
               fontFamily: 'inherit',
@@ -954,7 +965,7 @@ const connectedWalletCardStyle: CSSProperties = {
   padding: '0.625rem 0.75rem',
   marginBottom: '0.875rem',
   border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-  borderRadius: '0.875rem',
+  borderRadius: scaledRadius(7, 6),
   background: 'var(--fluxis-color-bg, #ffffff)',
 };
 
@@ -1035,7 +1046,7 @@ const installedStyle: CSSProperties = {
 
 const qrFrame: CSSProperties = {
   border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-  borderRadius: '0.75rem',
+  borderRadius: 'var(--fluxis-radius, 0.75rem)',
   padding: '0.5rem',
   background: 'var(--fluxis-color-bg, #ffffff)',
   display: 'inline-flex',
@@ -1055,7 +1066,7 @@ const launchButtonStyle: CSSProperties = {
   width: '100%',
   padding: '0.6rem 0.75rem',
   border: '1px solid var(--fluxis-color-primary, #2563eb)',
-  borderRadius: '0.65rem',
+  borderRadius: scaledRadius(13, 15),
   background: 'var(--fluxis-color-bg, #ffffff)',
   color: 'var(--fluxis-color-primary, #2563eb)',
   fontFamily: 'inherit',
@@ -1070,7 +1081,7 @@ const copyLinkButtonStyle: CSSProperties = {
   justifyContent: 'center',
   padding: '0.6rem 1rem',
   border: '1px solid var(--fluxis-color-primary, #2563eb)',
-  borderRadius: '0.65rem',
+  borderRadius: scaledRadius(13, 15),
   background: 'var(--fluxis-color-bg, #ffffff)',
   color: 'var(--fluxis-color-primary, #2563eb)',
   fontFamily: 'inherit',
@@ -1099,7 +1110,7 @@ function listButtonStyle(selected: boolean): CSSProperties {
     width: '100%',
     padding: '0.5rem 0.6rem',
     border: 'none',
-    borderRadius: '0.5rem',
+    borderRadius: scaledRadius(2, 3),
     background: selected ? 'var(--fluxis-color-border, #e2e8f0)' : 'transparent',
     cursor: 'pointer',
     fontFamily: 'inherit',

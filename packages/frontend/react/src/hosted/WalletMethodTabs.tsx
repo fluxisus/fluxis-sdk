@@ -1,3 +1,5 @@
+import { scaledRadius } from '../theme/css.js';
+
 export type WalletMethod = 'CEFI' | 'DEFI';
 
 export function WalletMethodTabs({
@@ -16,7 +18,7 @@ export function WalletMethodTabs({
         gap: '0.375rem',
         padding: '0.25rem',
         background: 'var(--fluxis-color-border, #e2e8f0)',
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--fluxis-radius, 0.75rem)',
         width: '100%',
         boxSizing: 'border-box',
       }}
@@ -58,7 +60,7 @@ function TabButton({
         fontSize: '0.8125rem',
         fontWeight: 600,
         padding: '0.5rem 0.75rem',
-        borderRadius: '0.6rem',
+        borderRadius: scaledRadius(4, 5),
         background: selected ? 'var(--fluxis-color-bg, #ffffff)' : 'transparent',
         color: selected
           ? 'var(--fluxis-color-fg, #0f172a)'

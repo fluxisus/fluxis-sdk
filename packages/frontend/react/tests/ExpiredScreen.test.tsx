@@ -46,6 +46,25 @@ describe('ExpiredScreen', () => {
     expect(link).toHaveAttribute('href', 'https://example.com/order/1');
   });
 
+  it('does not encode an already encoded return URL a second time', () => {
+    const encoded = 'https://example.com/order/1?name=Jos%C3%A9%20P%C3%A9rez&next=https%3A%2F%2Fexample.com%2Fok';
+    render(<ExpiredScreen returnUrl={encoded} />);
+
+    expect(screen.getByRole('link', { name: 'Volver al comercio' })).toHaveAttribute('href', encoded);
+  });
+
+  it('ignores a return URL that is not http(s)', () => {
+    render(<ExpiredScreen returnUrl="javascript:alert(1)" />);
+
+    expect(screen.queryByRole('link', { name: 'Volver al comercio' })).not.toBeInTheDocument();
+  });
+
+  it('ignores a return URL that embeds credentials', () => {
+    render(<ExpiredScreen returnUrl="https://user:pass@example.com/back" />);
+
+    expect(screen.queryByRole('link', { name: 'Volver al comercio' })).not.toBeInTheDocument();
+  });
+
   it('disables the button while a retry is in flight', () => {
     render(<ExpiredScreen onRetry={vi.fn()} isRetrying />);
 

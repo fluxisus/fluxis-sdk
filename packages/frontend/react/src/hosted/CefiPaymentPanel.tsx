@@ -80,7 +80,7 @@ export function CefiPaymentPanel({
       <div
         style={{
           border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-          borderRadius: '0.75rem',
+          borderRadius: 'var(--fluxis-radius, 0.75rem)',
           padding: '0.875rem',
           background: 'var(--fluxis-color-bg, #ffffff)',
           display: 'inline-flex',

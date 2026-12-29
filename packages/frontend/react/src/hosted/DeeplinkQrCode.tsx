@@ -1,10 +1,9 @@
 import { QRCodeSVG } from 'qrcode.react';
 import type { CSSProperties } from 'react';
+import { useFluxisTheme } from '../theme/useFluxisTheme.js';
 
 const DEFAULT_SIZE = 220;
 const LOGO_SIZE_RATIO = 0.214;
-const DEFAULT_FG_COLOR = '#19323a';
-const DEFAULT_BG_COLOR = '#ffffff';
 
 export interface DeeplinkQrCodeProps {
   value: string;
@@ -23,11 +22,14 @@ export function DeeplinkQrCode({
   size = DEFAULT_SIZE,
   logo,
   logoSize,
-  fgColor = DEFAULT_FG_COLOR,
-  bgColor = DEFAULT_BG_COLOR,
+  fgColor: fgColorProp,
+  bgColor: bgColorProp,
   className,
   style,
 }: DeeplinkQrCodeProps) {
+  const theme = useFluxisTheme();
+  const fgColor = fgColorProp ?? theme.qrFg;
+  const bgColor = bgColorProp ?? theme.qrBg;
   const resolvedLogoSize = logoSize ?? Math.round(size * LOGO_SIZE_RATIO);
 
   return (

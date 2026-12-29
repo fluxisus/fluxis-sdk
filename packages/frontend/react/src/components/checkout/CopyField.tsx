@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { CopyIcon, CheckIcon } from './icons.js';
+import { scaledRadius } from '../../theme/css.js';
 
 interface CopyFieldProps {
   label: string;
@@ -36,7 +37,7 @@ export function CopyField({ label, value, display }: CopyFieldProps) {
           display: 'flex',
           alignItems: 'center',
           border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-          borderRadius: '0.5rem',
+          borderRadius: scaledRadius(2, 3),
           padding: '0.5rem 0.625rem',
           fontSize: '0.875rem',
           fontFamily: 'monospace',

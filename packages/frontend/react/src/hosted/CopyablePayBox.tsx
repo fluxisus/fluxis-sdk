@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { CheckIcon, CopyIcon } from '../components/checkout/icons.js';
+import { scaledRadius } from '../theme/css.js';
 
 interface CopyablePayBoxProps {
   label: string;
@@ -53,7 +54,7 @@ export function CopyablePayBox({ label, value, display, extra, labelExtra, showC
           width: '100%',
           margin: 0,
           border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-          borderRadius: '0.5rem',
+          borderRadius: scaledRadius(2, 3),
           padding: '0.625rem 0.75rem',
           background: 'var(--fluxis-color-bg, #ffffff)',
           cursor: 'pointer',

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { WalletTransferIcon, ChevronIcon } from './icons.js';
 import { StepIndicator } from './StepIndicator.js';
+import { scaledRadius, tint } from '../../theme/css.js';
 
 interface ManualTransferSectionProps {
   /** Last completed step index (0-based) into ['Token', 'Red', 'Pagar'] — -1 while an asset
@@ -24,7 +25,7 @@ export function ManualTransferSection({
     <div
       style={{
         border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--fluxis-radius, 0.75rem)',
         overflow: 'hidden',
       }}
     >
@@ -50,8 +51,8 @@ export function ManualTransferSection({
           style={{
             width: '2.25rem',
             height: '2.25rem',
-            borderRadius: '0.5rem',
-            background: 'rgba(37, 99, 235, 0.08)',
+            borderRadius: scaledRadius(2, 3),
+            background: tint('var(--fluxis-color-primary, #2563eb)', 8),
             color: 'var(--fluxis-color-primary, #2563eb)',
             display: 'flex',
             alignItems: 'center',

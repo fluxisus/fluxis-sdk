@@ -38,9 +38,9 @@ export function CountdownTimer({ expiresAt, onExpire, className, style }: Countd
 
   const color =
     remaining <= 60
-      ? '#ef4444'
+      ? 'var(--fluxis-color-danger, #ef4444)'
       : remaining <= 120
-        ? '#f59e0b'
+        ? 'var(--fluxis-color-warning, #f59e0b)'
         : 'var(--fluxis-color-fg, #0f172a)';
 
   return (

@@ -86,7 +86,7 @@ export function AssetSelectionScreen({ session, onSelectAsset, className, style 
           style={{
             margin: '0.25rem 0 0',
             fontSize: '0.8125rem',
-            color: '#dc2626',
+            color: 'var(--fluxis-color-danger, #dc2626)',
             textAlign: 'center',
           }}
         >

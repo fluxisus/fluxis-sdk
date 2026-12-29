@@ -70,6 +70,19 @@ export const Expired: Story = {
   },
 };
 
+export const Underpaid: Story = {
+  args: {
+    session: { ...BASE_SESSION, status: 'underpaid' },
+  },
+};
+
+export const UnderpaidWithoutReturnUrl: Story = {
+  name: 'Underpaid, no return URL',
+  args: {
+    session: { ...BASE_SESSION, status: 'underpaid', return_url: undefined },
+  },
+};
+
 export const ARSAmount: Story = {
   name: 'Pending — ARS amount',
   args: {

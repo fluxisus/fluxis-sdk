@@ -37,13 +37,21 @@ const themeToCssVarMap: Record<keyof FluxisTheme, string> = {
   buttonBg: '--fluxis-button-bg',
   buttonFg: '--fluxis-button-fg',
   buttonHoverBg: '--fluxis-button-hover-bg',
+  colorSuccess: '--fluxis-color-success',
+  colorOnSuccess: '--fluxis-color-on-success',
+  colorWarning: '--fluxis-color-warning',
+  colorDanger: '--fluxis-color-danger',
 };
 
 export function themeToCssVariables(theme: FluxisTheme): CSSProperties {
   const vars: Record<string, string> = {};
 
   for (const key of Object.keys(themeToCssVarMap) as Array<keyof FluxisTheme>) {
-    vars[themeToCssVarMap[key]] = theme[key];
+    const value = theme[key];
+    // An unset status color emits no variable, so each component falls back to its own.
+    if (value !== undefined) {
+      vars[themeToCssVarMap[key]] = value;
+    }
   }
 
   return vars as CSSProperties;

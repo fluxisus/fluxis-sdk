@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import type { CheckoutSession } from '../types.js';
 import { AddressFormat } from '../components/checkout/AddressFormat.js';
+import { AddressQrCode } from '../components/checkout/AddressQrCode.js';
 import { InfoIcon } from '../components/checkout/icons.js';
 import { explorerTokenUrl } from '../utils/blockExplorer.js';
 import { AssetPicker, instructionStyle } from './AssetPicker.js';
 import { CopyablePayBox } from './CopyablePayBox.js';
+import { scaledRadius } from '../theme/css.js';
 import { findAsset } from './uniqueAssets.js';
 import { useUniqueAssets } from './useUniqueAssets.js';
 
@@ -14,6 +15,8 @@ interface ManualPaymentFlowProps {
   isMobile: boolean;
   assetsUrl?: string;
   onSelectAsset?: (assetId: string) => Promise<void>;
+  /** See `HostedCheckoutWidgetProps.assetLocked`. */
+  assetLocked?: boolean;
 }
 
 function TokenAddressInfo({ tokenAddress, network }: { tokenAddress: string; network: string }) {
@@ -49,7 +52,7 @@ function TokenAddressInfo({ tokenAddress, network }: { tokenAddress: string; net
             left: 0,
             background: 'var(--fluxis-color-bg, #ffffff)',
             border: '1px solid var(--fluxis-color-border, #e2e8f0)',
-            borderRadius: '0.5rem',
+            borderRadius: scaledRadius(2, 3),
             boxShadow: '0 8px 24px rgba(0,0,0,0.10)',
             padding: '0.625rem 0.75rem',
             minWidth: '14rem',
@@ -102,7 +105,7 @@ function TokenAddressInfo({ tokenAddress, network }: { tokenAddress: string; net
  * copy/paste amount + address + QR instructions once the host resolves `manual_transfer`. Never
  * knows about connected wallets — that's `DefiWalletPanel`'s job.
  */
-export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset }: ManualPaymentFlowProps) {
+export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset, assetLocked }: ManualPaymentFlowProps) {
   const transfer = session.manual_transfer;
   const { assets } = useUniqueAssets({ assetsUrl });
   const asset = transfer ? findAsset(assets, transfer.crypto_asset, transfer.network) : undefined;
@@ -113,10 +116,11 @@ export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset 
       paymentOptions={session.payment_options}
       manualTransfer={transfer}
       onSelectAsset={onSelectAsset}
+      locked={assetLocked}
       renderPay={() =>
         transfer ? (
           <>
-            <p style={instructionStyle()}>Transfiere este importe a esta dirección</p>
+            <p style={instructionStyle()}>Transferí este importe a esta dirección</p>
             <CopyablePayBox
               label="Moneda"
               value={transfer.crypto_asset}
@@ -142,13 +146,7 @@ export function ManualPaymentFlow({ session, isMobile, assetsUrl, onSelectAsset 
                       gap: '0.75rem',
                     }}
                   >
-                    <QRCodeSVG
-                      value={transfer.wallet_address}
-                      size={88}
-                      fgColor="#19323a"
-                      bgColor="#ffffff"
-                      level="M"
-                    />
+                    <AddressQrCode value={transfer.wallet_address} size={88} />
                     <span style={{ minWidth: 0 }}>
                       <span
                         style={{

@@ -10,6 +10,7 @@ import { useWalletCatalog } from './useWalletCatalog.js';
 import { DefiWalletPanel } from './DefiWalletPanel.js';
 import { ManualPaymentFlow } from './ManualPaymentFlow.js';
 import type { ConnectedWalletBalance } from './types.js';
+import { tint } from '../theme/css.js';
 
 interface DetailRowProps {
   label: string;
@@ -117,6 +118,8 @@ interface HostedPendingScreenProps {
   /** The connected wallet's balances, already resolved and sorted by the host. */
   walletBalances?: ConnectedWalletBalance[];
   isLoadingWalletBalances?: boolean;
+  /** See `HostedCheckoutWidgetProps.assetLocked`. */
+  assetLocked?: boolean;
   onExpiredTimeout?: () => void;
   className?: string;
   style?: CSSProperties;
@@ -142,6 +145,7 @@ export function HostedPendingScreen({
   onDisconnectWallet,
   walletBalances,
   isLoadingWalletBalances,
+  assetLocked,
   onExpiredTimeout,
   className,
   style,
@@ -294,6 +298,7 @@ export function HostedPendingScreen({
               isLoadingWalletBalances={isLoadingWalletBalances}
               manualTransfer={session.manual_transfer}
               onSelectAsset={onSelectAsset}
+              assetLocked={assetLocked}
               onPayWithWallet={onPayWithWallet}
               isPayingWithWallet={isPayingWithWallet}
               payWithWalletError={payWithWalletError}
@@ -313,6 +318,7 @@ export function HostedPendingScreen({
                 isMobile={isMobile}
                 assetsUrl={uniqueAssetsUrl}
                 onSelectAsset={onSelectAsset}
+                assetLocked={assetLocked}
               />
             </ManualTransferSection>
           </div>
@@ -324,7 +330,7 @@ export function HostedPendingScreen({
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(255,255,255,0.85)',
+            background: tint('var(--fluxis-color-bg, #ffffff)', 85),
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
