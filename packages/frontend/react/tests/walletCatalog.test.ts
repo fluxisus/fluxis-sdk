@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildWalletLink,
   isAppSupportedForTransfer,
   isNaspipCompatible,
   isTransferRequired,
   parseWalletCatalog,
   splitWalletCatalog,
+  supportedPaymentOptions,
   toCompatibleApp,
 } from '../src/hosted/normalizeWalletCatalog.js';
 
@@ -209,5 +211,58 @@ describe('isAppSupportedForTransfer', () => {
   it('returns false when supported_transfers is an empty array', () => {
     const [noCombo] = parseWalletCatalog([{ ...LEMON_RAW, supported_transfers: [] }]);
     expect(isAppSupportedForTransfer(noCombo!, polygonUsdt)).toBe(false);
+  });
+});
+
+describe('transfer deeplink validation', () => {
+  const transfer = { wallet_address: '0xAbc', network: 'polygon', crypto_asset: 'USDT', crypto_amount: '1.0' };
+  const [lemon] = parseWalletCatalog([LEMON_RAW]);
+
+  it.each(['javascript:alert(1)', 'http://example.com/pay', 'lemoncash://pay', '/relative', 42])(
+    'drops the non-https deep_link %s',
+    (deep_link) => {
+      expect(parseWalletCatalog([{ ...BELO_RAW, deep_link }])).toEqual([]);
+    },
+  );
+
+  it('drops a network_map that is not a map of strings', () => {
+    for (const network_map of [{ polygon: 137 }, ['POLYGON'], 'POLYGON']) {
+      const [app] = parseWalletCatalog([{ ...LEMON_RAW, network_map }]);
+      expect(app!.networkMap).toBeUndefined();
+      expect(isAppSupportedForTransfer(app!, transfer)).toBe(false);
+    }
+  });
+
+  it('drops supported_transfers that is not a list of strings', () => {
+    const [app] = parseWalletCatalog([{ ...LEMON_RAW, supported_transfers: ['polygon:USDT', 7] }]);
+    expect(app!.supportedTransfers).toBeUndefined();
+    expect(isAppSupportedForTransfer(app!, transfer)).toBe(false);
+  });
+
+  it('hides an app that uses [NETWORK] without a mapping for that network', () => {
+    const [app] = parseWalletCatalog([{ ...LEMON_RAW, network_map: { base: 'BASE' } }]);
+    expect(isAppSupportedForTransfer(app!, transfer)).toBe(false);
+  });
+
+  it('matches network and asset regardless of case', () => {
+    const mixed = { ...transfer, network: 'Polygon', crypto_asset: 'usdt' };
+    expect(isAppSupportedForTransfer(lemon!, mixed)).toBe(true);
+    expect(buildWalletLink(lemon!, { transfer: mixed })).toBe(
+      'https://www.lemon.me/app/cash-out-crypto?network=POLYGON&address=0xAbc&currency=USDT&amount=1.0&partner=fluxis',
+    );
+  });
+
+  it('builds no link while a placeholder is left', () => {
+    const [belo] = parseWalletCatalog([BELO_RAW]);
+    expect(buildWalletLink(belo!, {})).toBeUndefined();
+    expect(buildWalletLink(lemon!, { transfer: { ...transfer, crypto_amount: '12,5' } })).toBeUndefined();
+  });
+
+  it('lists supported payment options in catalog order', () => {
+    const usdc = { unique_asset_id: 'a', symbol: 'USDC', network: 'polygon' };
+    const usdt = { unique_asset_id: 'b', symbol: 'USDT', network: 'Polygon' };
+    const base = { unique_asset_id: 'c', symbol: 'USDC', network: 'base' };
+    expect(supportedPaymentOptions(lemon!, [base, usdc, usdt])).toEqual([usdt, usdc]);
+    expect(supportedPaymentOptions(lemon!, [base])).toEqual([]);
   });
 });

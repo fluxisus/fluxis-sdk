@@ -7,9 +7,13 @@ import { DEFAULT_WALLETCONNECT_LOGO, FLUXIS_MARK_LOGO } from '../utils/logo.js';
 import type { CheckoutPaymentOption, ConnectedWalletInfo, ManualTransferData } from '../types.js';
 import { AssetPicker, LockedAssetNote } from './AssetPicker.js';
 import { DeeplinkQrCode } from './DeeplinkQrCode.js';
-import { isAppSupportedForTransfer, isNaspipCompatible, toCompatibleApp } from './normalizeWalletCatalog.js';
-import { resolveWalletLink } from './resolveWalletLink.js';
-import type { TransferParams } from './resolveWalletLink.js';
+import {
+  buildWalletLink,
+  isNaspipCompatible,
+  isTransferRequired,
+  toCompatibleApp,
+} from './normalizeWalletCatalog.js';
+import { canOfferTransferApp, OtherWalletsDivider, TransferAppButton, TransferAppSheet } from './TransferAppPay.js';
 import type { ConnectedWalletBalance, WalletCatalogApp } from './types.js';
 import { useUniqueAssets } from './useUniqueAssets.js';
 import { findAsset } from './uniqueAssets.js';
@@ -24,6 +28,8 @@ export interface DefiWalletPanelProps {
   cefiApps?: WalletCatalogApp[];
   naspipToken?: string;
   checkoutUrl: string;
+  /** Formatted total of the payment, shown when paying with a transfer-deeplink app. */
+  total?: string;
   isMobile: boolean;
   /** WalletConnect pairing URI shown when "Otras wallets" is selected. */
   walletConnectUri?: string;
@@ -66,6 +72,8 @@ export function DefiWalletPanel({
   apps,
   cefiApps = [],
   naspipToken,
+  checkoutUrl,
+  total,
   isMobile,
   walletConnectUri,
   walletConnectLogoUrl,
@@ -120,6 +128,8 @@ export function DefiWalletPanel({
     if (!walletConnectFlow) redirectAttemptedRef.current = false;
   }, [walletConnectFlow]);
 
+  const [transferSheetFor, setTransferSheetFor] = useState<string | null>(null);
+
   // A connected wallet turns this panel into a pay flow instead of a picker.
   if (connectedWallet) {
     return (
@@ -141,7 +151,7 @@ export function DefiWalletPanel({
     );
   }
 
-  if (!hasFluxis && apps.length === 0) return null;
+  if (!hasFluxis && apps.length === 0 && !(isMobile && cefiApps.some(isTransferRequired))) return null;
 
   if (isMobile) {
     const otherWalletsApp: WalletCatalogApp = {
@@ -154,11 +164,16 @@ export function DefiWalletPanel({
       deepLink: '',
       type: 'DEFI',
     };
-    // Filter out transfer-required catalog entries that the current session cannot satisfy.
-    const visibleCefi = cefiApps.filter((app) => isAppSupportedForTransfer(app, manualTransfer));
-    const visibleDefi = apps.filter((app) => isAppSupportedForTransfer(app, manualTransfer));
-    const mobileApps = [...(hasFluxis ? visibleCefi : []), ...visibleDefi, otherWalletsApp];
-    if (mobileApps.length === 0) return null;
+    const transferProps = { naspipToken, checkoutUrl, paymentOptions, manualTransfer, onSelectAsset, assetLocked };
+    const transferApps = [...cefiApps, ...apps].filter(
+      (app) => isTransferRequired(app) && canOfferTransferApp({ app, ...transferProps }),
+    );
+    const mobileApps = [
+      ...(hasFluxis ? cefiApps.filter((app) => !isTransferRequired(app)) : []),
+      ...apps.filter((app) => !isTransferRequired(app)),
+      otherWalletsApp,
+    ];
+    const sheetApp = [...cefiApps, ...apps].find((app) => app.name === transferSheetFor);
 
     if (walletConnectFlow) {
       return (
@@ -176,32 +191,41 @@ export function DefiWalletPanel({
         <p style={{ ...legendStyle, fontWeight: 600, color: 'var(--fluxis-color-fg, #0f172a)' }}>
           Elegí con qué pagar
         </p>
+        {transferApps.map((app) => (
+          <TransferAppButton
+            key={app.name}
+            app={app}
+            {...transferProps}
+            onClick={() => setTransferSheetFor(app.name)}
+          />
+        ))}
+        {transferApps.length > 0 ? <OtherWalletsDivider /> : null}
         <WalletGrid
           apps={mobileApps}
           onSelect={(app) => {
             if (app.type === 'CEFI') {
-              const transfer: TransferParams | undefined = manualTransfer
-                ? {
-                    address: manualTransfer.wallet_address,
-                    network: manualTransfer.network,
-                    asset: manualTransfer.crypto_asset,
-                    amount: manualTransfer.crypto_amount,
-                    networkMap: app.networkMap,
-                  }
-                : undefined;
-              window.location.assign(resolveWalletLink(app.deepLink, { naspipToken, transfer }));
+              const link = buildWalletLink(app, { naspipToken });
+              if (link) window.location.assign(link);
               return;
             }
             setSelectedName(app.name);
           }}
         />
+        {sheetApp ? (
+          <TransferAppSheet
+            app={sheetApp}
+            {...transferProps}
+            assetsUrl={assetsUrl}
+            total={total}
+            onClose={() => setTransferSheetFor(null)}
+          />
+        ) : null}
       </div>
     );
   }
 
-  // Transfer-aware filtering for the desktop list too.
-  const visibleCefiDesktop = cefiApps.filter((app) => isAppSupportedForTransfer(app, manualTransfer));
-  const visibleDefiDesktop = apps.filter((app) => isAppSupportedForTransfer(app, manualTransfer));
+  // Transfer deeplinks only work on a phone, so desktop never shows them.
+  const visibleDefiDesktop = apps.filter((app) => !isTransferRequired(app));
 
   // Every non-Fluxis selection (a specific DEFI wallet, or "Otras wallets") now connects the same
   // way mobile does: scan the WalletConnect pairing QR, or — if that wallet's extension is
@@ -257,7 +281,7 @@ export function DefiWalletPanel({
                 // Only NASPIP-compatible apps (e.g. Belo) belong in the "compatible with
                 // Fluxis" logo stack. Transfer-deeplink apps (e.g. Lemon) are mobile-only
                 // tiles and must NOT appear in this NASPIP-branded avatar row.
-                <CefiLogoStack apps={visibleCefiDesktop.filter(isNaspipCompatible)} />
+                <CefiLogoStack apps={cefiApps.filter(isNaspipCompatible)} />
               }
               label="Fluxis"
             />

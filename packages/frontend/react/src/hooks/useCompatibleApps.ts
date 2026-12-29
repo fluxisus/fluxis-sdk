@@ -3,6 +3,7 @@ import bundledApps from '../data/compatible-apps.json';
 import type { CompatibleApp, CompatibleAppRaw } from '../types.js';
 import { COMPATIBLE_APPS_URL } from '../utils/constants.js';
 import { normalizeCompatibleApp } from '../utils/compatibleApps.js';
+import { hasTransferPlaceholders } from '../hosted/resolveWalletLink.js';
 
 interface UseCompatibleAppsOptions {
   apps?: CompatibleApp[];
@@ -23,13 +24,21 @@ interface UseCompatibleAppsResult {
 const cache = new Map<string, CompatibleApp[]>();
 const inflight = new Map<string, Promise<CompatibleApp[]>>();
 
-const BUNDLED_COMPATIBLE_APPS = (bundledApps as CompatibleAppRaw[]).map(
-  normalizeCompatibleApp,
-);
+/**
+ * Transfer-deeplink apps (e.g. Lemon) cannot read a Fluxis QR, so they stay out of every
+ * "compatible with Fluxis" list. Apps without `[NASPIP_TOKEN]`, like MetaMask, are kept.
+ */
+function withoutTransferApps(apps: CompatibleApp[]): CompatibleApp[] {
+  return apps.some((app) => hasTransferPlaceholders(app.deepLink))
+    ? apps.filter((app) => !hasTransferPlaceholders(app.deepLink))
+    : apps;
+}
 
 function parseCompatibleApps(raw: CompatibleAppRaw[]): CompatibleApp[] {
-  return raw.map(normalizeCompatibleApp);
+  return withoutTransferApps(raw.map(normalizeCompatibleApp));
 }
+
+const BUNDLED_COMPATIBLE_APPS = parseCompatibleApps(bundledApps as CompatibleAppRaw[]);
 
 async function fetchCompatibleApps(url: string): Promise<CompatibleApp[]> {
   const cached = cache.get(url);
@@ -84,14 +93,14 @@ export function useCompatibleApps({
   syncRemote = false,
 }: UseCompatibleAppsOptions): UseCompatibleAppsResult {
   const [apps, setApps] = useState<CompatibleApp[]>(
-    providedApps ?? BUNDLED_COMPATIBLE_APPS,
+    providedApps ? withoutTransferApps(providedApps) : BUNDLED_COMPATIBLE_APPS,
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     if (providedApps) {
-      setApps(providedApps);
+      setApps(withoutTransferApps(providedApps));
       setLoading(false);
       setError(null);
       return;

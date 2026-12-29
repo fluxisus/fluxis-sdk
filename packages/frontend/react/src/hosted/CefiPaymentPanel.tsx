@@ -1,12 +1,12 @@
 import { FluxisQrCode } from '../components/FluxisQrCode.js';
 import { CompatibleAppsStack } from '../components/CompatibleAppsStack.js';
 import { InfoIcon } from '../components/checkout/icons.js';
-import { resolveWalletLink } from './resolveWalletLink.js';
+import { hasTransferPlaceholders, hasUnresolvedPlaceholders, resolveWalletLink } from './resolveWalletLink.js';
 import { toCompatibleApp } from './normalizeWalletCatalog.js';
 import type { WalletCatalogApp } from './types.js';
 
 export function CefiPaymentPanel({
-  apps,
+  apps: allApps,
   naspipToken,
   isMobile,
 }: {
@@ -14,6 +14,8 @@ export function CefiPaymentPanel({
   naspipToken: string;
   isMobile: boolean;
 }) {
+  const apps = allApps.filter((app) => !hasTransferPlaceholders(app.deepLink));
+
   if (isMobile) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', width: '100%' }}>
@@ -34,7 +36,9 @@ export function CefiPaymentPanel({
             <button
               key={app.name}
               type="button"
-              onClick={() => window.location.assign(href)}
+              onClick={() => {
+                if (!hasUnresolvedPlaceholders(href)) window.location.assign(href);
+              }}
               style={{
                 display: 'flex',
                 alignItems: 'center',

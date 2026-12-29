@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkoutHostPath,
   hasTransferPlaceholders,
+  hasUnresolvedPlaceholders,
   resolveWalletLink,
 } from '../src/hosted/resolveWalletLink.js';
 
@@ -89,24 +90,38 @@ describe('resolveWalletLink — session-field placeholders', () => {
     expect(url).toContain('network=POLYGON');
   });
 
-  it('falls back to the raw network name when networkMap has no entry', () => {
+  it('matches networkMap keys regardless of case', () => {
+    const url = resolveWalletLink(LEMON_TEMPLATE, { transfer: { ...TRANSFER, network: 'Polygon' } });
+    expect(url).toContain('network=POLYGON');
+    expect(hasUnresolvedPlaceholders(url)).toBe(false);
+  });
+
+  it('leaves [NETWORK] unfilled when networkMap has no entry', () => {
     const url = resolveWalletLink(LEMON_TEMPLATE, {
       transfer: { ...TRANSFER, network: 'base', networkMap: {} },
     });
-    expect(url).toContain('network=base');
+    expect(url).toContain('network=[NETWORK]');
+    expect(hasUnresolvedPlaceholders(url)).toBe(true);
   });
 
-  it('falls back to the raw network name when networkMap is omitted', () => {
+  it('leaves [NETWORK] unfilled when networkMap is omitted', () => {
     const { networkMap: _, ...noMap } = TRANSFER;
     const url = resolveWalletLink(LEMON_TEMPLATE, { transfer: noMap });
-    expect(url).toContain('network=polygon');
+    expect(url).toContain('network=[NETWORK]');
   });
 
-  it('strips comma thousands separators from the amount', () => {
-    const url = resolveWalletLink(LEMON_TEMPLATE, {
-      transfer: { ...TRANSFER, amount: '1,234.56' },
-    });
-    expect(url).toContain('amount=1234.56');
+  it.each(['12,5', '1.234,56', '1,234.56', '-1', '1e5', '', 'abc', '1.'])(
+    'leaves [AMOUNT] unfilled for the invalid amount "%s"',
+    (amount) => {
+      const url = resolveWalletLink(LEMON_TEMPLATE, { transfer: { ...TRANSFER, amount } });
+      expect(url).toContain('amount=[AMOUNT]');
+      expect(hasUnresolvedPlaceholders(url)).toBe(true);
+    },
+  );
+
+  it('accepts an integer amount', () => {
+    const url = resolveWalletLink(LEMON_TEMPLATE, { transfer: { ...TRANSFER, amount: '10' } });
+    expect(url).toContain('amount=10&');
   });
 
   it('leaves the template unchanged when no transfer is provided', () => {

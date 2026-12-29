@@ -11,13 +11,51 @@ const AMOUNT_PLACEHOLDER = '[AMOUNT]';
 /** Regexp that matches any transfer-field placeholder. */
 const TRANSFER_PLACEHOLDER_RE = /\[(ADDRESS|NETWORK|ASSET|AMOUNT)\]/;
 
+/** Any template placeholder, known or not, left in a link. */
+const ANY_PLACEHOLDER_RE = /\[[A-Z][A-Z0-9_]*\]/;
+
+/** Plain dot-decimal amount. Commas are ambiguous, so they are rejected instead of stripped. */
+const AMOUNT_RE = /^\d+(\.\d+)?$/;
+
 export function checkoutHostPath(checkoutUrl: string): string {
   return checkoutUrl.replace(/^https?:\/\//i, '');
 }
 
 /** True when the template contains any session-field placeholders. */
 export function hasTransferPlaceholders(template: string): boolean {
-  return TRANSFER_PLACEHOLDER_RE.test(template);
+  return typeof template === 'string' && TRANSFER_PLACEHOLDER_RE.test(template);
+}
+
+/** True when a resolved link still carries a placeholder. Such a link must not be opened. */
+export function hasUnresolvedPlaceholders(link: string): boolean {
+  return ANY_PLACEHOLDER_RE.test(link);
+}
+
+/** True only for absolute https URLs. */
+export function isHttpsLink(link: unknown): link is string {
+  if (typeof link !== 'string' || !/^https:\/\//i.test(link)) return false;
+  try {
+    return new URL(link).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/** Looks up the wallet's own name for a network, ignoring case. */
+export function mapWalletNetwork(
+  networkMap: Record<string, string> | undefined,
+  network: string | undefined,
+): string | undefined {
+  if (!networkMap || typeof network !== 'string') return undefined;
+  const wanted = network.toLowerCase();
+  for (const [key, value] of Object.entries(networkMap)) {
+    if (key.toLowerCase() === wanted && typeof value === 'string' && value) return value;
+  }
+  return undefined;
+}
+
+export function isValidTransferAmount(amount: unknown): amount is string {
+  return typeof amount === 'string' && AMOUNT_RE.test(amount);
 }
 
 /**
@@ -25,25 +63,26 @@ export function hasTransferPlaceholders(template: string): boolean {
  * `networkMap` is the wallet's own network-name translation table (from the catalog entry).
  */
 export interface TransferParams {
-  /** `manual_transfer.wallet_address` — the deposit address. */
+  /** `manual_transfer.wallet_address`: the deposit address. */
   address: string;
   /**
-   * `manual_transfer.network` after applying `networkMap`.
-   * Pass the raw network name; `resolveWalletLink` applies the mapping automatically.
+   * Raw `manual_transfer.network`. `resolveWalletLink` applies `networkMap` itself.
    */
   network: string;
   /** `manual_transfer.crypto_asset`. */
   asset: string;
-  /**
-   * `manual_transfer.crypto_amount` with any comma thousands separators stripped.
-   * Dot-decimal; `resolveWalletLink` does not reformat.
-   */
+  /** `manual_transfer.crypto_amount`, plain dot-decimal (e.g. `1234.56`). */
   amount: string;
   /**
    * Per-wallet network-name mapping, taken from `WalletCatalogApp.networkMap`.
-   * Example: `{ polygon: 'POLYGON' }`.
+   * Example: `{ polygon: 'POLYGON' }`. Keys match regardless of case.
    */
   networkMap?: Record<string, string>;
+}
+
+function fill(link: string, placeholder: string, value: string | undefined): string {
+  if (typeof value !== 'string' || !value) return link;
+  return link.split(placeholder).join(encodeURIComponent(value));
 }
 
 /**
@@ -57,9 +96,12 @@ export interface TransferParams {
  *
  * Session-field placeholders (wallets like Lemon that need individual transfer params):
  *   [ADDRESS]   encodeURIComponent(manual_transfer.wallet_address)
- *   [NETWORK]   encodeURIComponent(networkMap[manual_transfer.network] ?? manual_transfer.network)
+ *   [NETWORK]   encodeURIComponent(networkMap[manual_transfer.network])
  *   [ASSET]     encodeURIComponent(manual_transfer.crypto_asset)
- *   [AMOUNT]    encodeURIComponent(manual_transfer.crypto_amount, commas stripped)
+ *   [AMOUNT]    encodeURIComponent(manual_transfer.crypto_amount)
+ *
+ * A placeholder whose value is missing or invalid (no network mapping, an amount that is not
+ * plain dot-decimal) stays in the result. Check `hasUnresolvedPlaceholders` before navigating.
  */
 export function resolveWalletLink(
   template: string,
@@ -89,14 +131,12 @@ export function resolveWalletLink(
   }
 
   if (transfer) {
-    const mappedNetwork = transfer.networkMap?.[transfer.network] ?? transfer.network;
-    // Strip comma thousands separators; keep dot decimal.
-    const amount = transfer.amount.replace(/,/g, '');
-
-    resolved = resolved.split(ADDRESS_PLACEHOLDER).join(encodeURIComponent(transfer.address));
-    resolved = resolved.split(NETWORK_PLACEHOLDER).join(encodeURIComponent(mappedNetwork));
-    resolved = resolved.split(ASSET_PLACEHOLDER).join(encodeURIComponent(transfer.asset));
-    resolved = resolved.split(AMOUNT_PLACEHOLDER).join(encodeURIComponent(amount));
+    resolved = fill(resolved, ADDRESS_PLACEHOLDER, transfer.address);
+    resolved = fill(resolved, NETWORK_PLACEHOLDER, mapWalletNetwork(transfer.networkMap, transfer.network));
+    resolved = fill(resolved, ASSET_PLACEHOLDER, transfer.asset);
+    if (isValidTransferAmount(transfer.amount)) {
+      resolved = fill(resolved, AMOUNT_PLACEHOLDER, transfer.amount);
+    }
   }
 
   return resolved;

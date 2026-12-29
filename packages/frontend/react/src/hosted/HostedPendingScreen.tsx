@@ -11,6 +11,7 @@ import { DefiWalletPanel } from './DefiWalletPanel.js';
 import { ManualPaymentFlow } from './ManualPaymentFlow.js';
 import type { ConnectedWalletBalance } from './types.js';
 import { tint } from '../theme/css.js';
+import { formatFiatAmount } from '../utils/checkoutFormat.js';
 
 interface DetailRowProps {
   label: string;
@@ -284,6 +285,7 @@ export function HostedPendingScreen({
               cefiApps={cefi}
               naspipToken={session.recipient_address}
               checkoutUrl={checkoutUrl}
+              total={session.amount && session.currency ? formatFiatAmount(session.amount, session.currency) : undefined}
               isMobile={isMobile}
               walletConnectUri={walletConnectUri}
               walletConnectLogoUrl={walletConnectLogoUrl}

@@ -48,6 +48,7 @@ export {
   resolveWalletLink,
   checkoutHostPath,
   hasTransferPlaceholders,
+  hasUnresolvedPlaceholders,
 } from './hosted/resolveWalletLink.js';
 export {
   isTransferRequired,

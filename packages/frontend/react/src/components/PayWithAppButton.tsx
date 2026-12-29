@@ -1,5 +1,6 @@
 import type { PayWithAppButtonProps } from '../types.js';
 import { buildDeepLink } from '../utils/naspip.js';
+import { hasTransferPlaceholders } from '../hosted/resolveWalletLink.js';
 
 export function PayWithAppButton({
   app,
@@ -8,6 +9,9 @@ export function PayWithAppButton({
   style,
   onClick,
 }: PayWithAppButtonProps) {
+  // This button only knows the NASPIP token, so it cannot fill a transfer deeplink.
+  if (hasTransferPlaceholders(app.deepLink)) return null;
+
   const deepLink = buildDeepLink(app.deepLink, token);
 
   const handleClick = () => {
