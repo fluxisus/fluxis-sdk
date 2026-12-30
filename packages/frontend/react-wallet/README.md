@@ -36,6 +36,6 @@ function Checkout({ session, checkoutUrl }) {
 
 ## Scope
 
-EVM only (Arbitrum, Base, Polygon — see `@fluxisus/wallet-core`'s `chains.ts`). No non-EVM support,
+EVM only (Arbitrum, Avalanche, Base, Polygon; see `@fluxisus/wallet-core`'s `chains.ts`). No non-EVM support,
 no iframe/postMessage bridge — see `CLAUDE.md` and `../wallet-core/CLAUDE.md` for the full list of
 what this does and doesn't cover yet.

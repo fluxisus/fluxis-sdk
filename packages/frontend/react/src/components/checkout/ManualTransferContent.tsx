@@ -10,6 +10,7 @@ const NETWORK_COLORS: Record<string, string> = {
   base: '#0052ff',
   ethereum: '#627eea',
   arbitrum: '#2d374b',
+  avalanche: '#e84142',
   optimism: '#ff0420',
 };
 

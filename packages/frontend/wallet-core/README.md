@@ -4,6 +4,8 @@ Framework-agnostic EVM wallet connection primitives for Fluxis hosted checkout: 
 discovery, a small EVM chain registry, ERC-20 `transfer` calldata encoding, and a thin WalletConnect
 v2 wrapper.
 
+The chain registry covers Arbitrum One, Avalanche C-Chain, Base, and Polygon.
+
 This package has no UI and no React dependency — see `@fluxisus/react-wallet` for the React hook
 that wires these primitives into `HostedCheckoutWidget`'s props.
 

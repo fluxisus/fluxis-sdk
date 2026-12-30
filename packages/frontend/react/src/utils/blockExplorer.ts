@@ -1,6 +1,6 @@
 const EXPLORER_BASE_URLS: Record<string, string> = {
   arbitrum: "https://arbiscan.io",
-  avalanche: "https://snowscan.xyz",
+  avalanche: "https://snowtrace.io",
   base: "https://basescan.org",
   bep20: "https://bscscan.com",
   erc20: "https://etherscan.io",

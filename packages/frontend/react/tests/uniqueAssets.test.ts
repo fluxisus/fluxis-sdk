@@ -7,6 +7,7 @@ import {
   tokensByCountry,
   uniqueTokens,
 } from '../src/hosted/uniqueAssets.js';
+import { ARB_AVAX_STABLES } from './fixtures/arbitrumAvalancheAssets.js';
 
 const RAW = [
   {
@@ -75,6 +76,7 @@ const RAW = [
     token_image_url: 'https://assets.fluxis.us/tokens/wBRL.svg',
     network_image_url: 'https://assets.fluxis.us/networks/framed-logos/base.png',
   },
+  ...ARB_AVAX_STABLES,
 ];
 
 describe('uniqueAssets', () => {
@@ -88,7 +90,8 @@ describe('uniqueAssets', () => {
   it('dedupes by token_symbol and puts USDT/USDC first', () => {
     const tokens = uniqueTokens(assets);
     expect(tokens.map((token) => token.symbol)).toEqual(['USDT', 'USDC', 'ARGt', 'wARS', 'wBRL']);
-    expect(tokens.find((token) => token.symbol === 'USDC')?.assets).toHaveLength(2);
+    expect(tokens.find((token) => token.symbol === 'USDC')?.assets).toHaveLength(4);
+    expect(tokens.find((token) => token.symbol === 'USDT')?.assets).toHaveLength(3);
   });
 
   it('sorts remaining symbols alphabetically after the USD stables', () => {
@@ -112,10 +115,32 @@ describe('uniqueAssets', () => {
 
   it('lists each network once for a selected symbol', () => {
     const networks = networksForSymbol(assets, 'USDC');
-    expect(networks.map((item) => item.network)).toEqual(['base', 'polygon']);
+    expect(networks.map((item) => item.network)).toEqual([
+      'arbitrum',
+      'avalanche',
+      'base',
+      'polygon',
+    ]);
     expect(networks.find((item) => item.network === 'polygon')?.asset.unique_asset_id).toBe(
       'npolygon_t0xusdc',
     );
+    expect(networks.find((item) => item.network === 'arbitrum')?.imageUrl).toContain('arbitrum.png');
+    expect(networks.find((item) => item.network === 'avalanche')?.imageUrl).toContain('avalanche.png');
+  });
+
+  it('lists Arbitrum One and Avalanche C-Chain for USDT as well', () => {
+    const networks = networksForSymbol(assets, 'USDT');
+    expect(networks.map((item) => item.network)).toEqual(['arbitrum', 'avalanche', 'polygon']);
+  });
+
+  it('keeps decimals and payment_decimals for Arbitrum and Avalanche stables', () => {
+    for (const expected of ARB_AVAX_STABLES) {
+      expect(assets.find((asset) => asset.unique_asset_id === expected.unique_asset_id)).toMatchObject({
+        decimals: 6,
+        payment_decimals: 6,
+        token_address: expected.token_address,
+      });
+    }
   });
 
   it('intersects the catalog with session payment_options', () => {

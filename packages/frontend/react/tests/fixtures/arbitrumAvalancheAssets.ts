@@ -1,0 +1,68 @@
+/** Native USDC and USDT (USD₮0 on Arbitrum) used by checkout tests. */
+export const ARBITRUM_USDC = '0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+export const ARBITRUM_USDT = '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9';
+export const AVALANCHE_USDC = '0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E';
+export const AVALANCHE_USDT = '0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7';
+
+export const ARB_AVAX_STABLES = [
+  {
+    unique_asset_id: `narbitrum_t${ARBITRUM_USDC}`,
+    token_symbol: 'USDC',
+    display_symbol: 'USDC',
+    network: 'arbitrum',
+    network_name: 'Arbitrum One',
+    token_address: ARBITRUM_USDC,
+    decimals: 6,
+    payment_decimals: 6,
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdc.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/arbitrum.png',
+    explorer: `https://arbiscan.io/token/${ARBITRUM_USDC}`,
+  },
+  {
+    unique_asset_id: `narbitrum_t${ARBITRUM_USDT}`,
+    token_symbol: 'USDT',
+    display_symbol: 'USDT (USD₮0)',
+    network: 'arbitrum',
+    network_name: 'Arbitrum One',
+    token_address: ARBITRUM_USDT,
+    decimals: 6,
+    payment_decimals: 6,
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdt.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/arbitrum.png',
+    explorer: `https://arbiscan.io/token/${ARBITRUM_USDT}`,
+  },
+  {
+    unique_asset_id: `navalanche_t${AVALANCHE_USDC}`,
+    token_symbol: 'USDC',
+    display_symbol: 'USDC',
+    network: 'avalanche',
+    network_name: 'Avalanche C-Chain',
+    token_address: AVALANCHE_USDC,
+    decimals: 6,
+    payment_decimals: 6,
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdc.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/avalanche.png',
+    explorer: `https://snowtrace.io/token/${AVALANCHE_USDC}`,
+  },
+  {
+    unique_asset_id: `navalanche_t${AVALANCHE_USDT}`,
+    token_symbol: 'USDT',
+    display_symbol: 'USDT',
+    network: 'avalanche',
+    network_name: 'Avalanche C-Chain',
+    token_address: AVALANCHE_USDT,
+    decimals: 6,
+    payment_decimals: 6,
+    reference_asset: 'USD',
+    reference_country: 'US',
+    token_image_url: 'https://assets.fluxis.us/tokens/usdt.png',
+    network_image_url: 'https://assets.fluxis.us/networks/framed-logos/avalanche.png',
+    explorer: `https://snowtrace.io/token/${AVALANCHE_USDT}`,
+  },
+] as const;
